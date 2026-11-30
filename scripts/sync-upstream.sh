@@ -15,6 +15,11 @@
 # Do not add a pair for an internal name. Renaming one here drags it back out
 # of sync with upstream and undoes the reason these merges are cheap.
 #
+# Nor for a name a T3 client reads off the wire. T3's mobile app pairs with
+# this server, so the discovery path (`/.well-known/t3/environment`), the
+# bootstrap token type, and the `t3-context:`, `t3-citation:`, and
+# `t3-thread://` link schemes in messages stay upstream's.
+#
 # This is only the mechanical pass. After it runs, follow
 # docs/internals/upstream-sync.md: resolve conflicts, rebrand leftovers, and
 # keep auth, analytics, and auto-update from talking to T3 until Vetra owns
@@ -303,8 +308,6 @@ RENAMES=(
   # Hidden git refs written into users' repositories (checkpoints). Two products
   # sharing one repo must not share a ref namespace.
   'refs/t3/=refs/vetra/'
-  # The environment discovery document's well-known path.
-  '.well-known/t3/=.well-known/vetra/'
   # Vetra Connect's HTTP routes. Keyed on the trailing slash so the
   # docs/internals/t3-connect.md filename, which tracks upstream, is untouched.
   't3-connect/=vetra-connect/'
@@ -315,20 +318,9 @@ RENAMES=(
   're:(?<![\w/])t3-connect(?!-troubleshooting|[\w/.])=vetra-connect'
   # The environment JWT's issuer and audience prefix.
   't3-env:=vetra-env:'
-  # URL schemes that ride in prompts sent to providers and in persisted
-  # messages, plus the composer-context clipboard MIME type.
+  # CSS highlight names for assistant citations, and drag-and-drop MIME types.
   't3-assistant-citation=vetra-assistant-citation'
-  't3-citation=vetra-citation'
-  't3-context=vetra-context'
   'application/x-t3code-=application/x-vetra-code-'
-  # In-app thread links agents write into persisted messages
-  # (`[title](t3-thread://v1/<env>/<thread>)`) and the protocol constant that
-  # parses them. Keyed on `://` and the closing quote so `t3-thread-context-drop`
-  # and `tool-t3-thread-read` ids stay upstream's.
-  't3-thread://=vetra-thread://'
-  # The same scheme as tests spell it inside a regex literal.
-  't3-thread:\/\/=vetra-thread:\/\/'
-  '"t3-thread"="vetra-thread"'
   # Theme ids persisted in a user's settings.
   't3-chat=vetra-chat'
   # The MCP server name agents address tools by.
@@ -519,7 +511,7 @@ say "Leftover T3 identity (review each -- package names, import paths, and inter
 # blind rewrite would also hit AGENTS.md, where `~/.t3/userdata` names the
 # developer's real legacy install on purpose. Rebrand runtime and fixture hits;
 # leave that one.
-git grep -nIE 'T3 Code|T3 Connect|T3 Chat|T3CODE|T3_[A-Z]|t3_session|t3\.json|t3code://|x-scheme-handler/t3code|\.well-known/t3/|t3-(citation|context|assistant-citation)|com\.t3tools|T3SnapShot|\.t3/' -- . \
+git grep -nIE 'T3 Code|T3 Connect|T3 Chat|T3CODE|T3_[A-Z]|t3_session|t3\.json|t3code://|x-scheme-handler/t3code|t3-assistant-citation|com\.t3tools|T3SnapShot|\.t3/' -- . \
   ':!.repos' ':!*lock*' ":!${BASH_SOURCE[0]#./}" | grep -v 'pingdotgg/' | head -40 || echo "none"
 
 say "Vetra names outside the identity surface (these should carry upstream's name)"

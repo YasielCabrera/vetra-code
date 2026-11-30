@@ -23,7 +23,7 @@ test(
     await composer.tap();
     await browser.evaluate((threadId: string) => {
       const environmentId = decodeURIComponent(window.location.pathname.split("/")[1]!);
-      const link = `<vetra-thread://v2/${environmentId}/${threadId}>`;
+      const link = `<t3-thread://v2/${environmentId}/${threadId}>`;
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/plain", `\uFEFF~~~\n${link}\n~~~\n${link}`);
       const editor = document.activeElement;
@@ -34,7 +34,7 @@ test(
     }, linked.threadId);
     await composer.getByText("Plain text", { exact: true }).waitFor();
     await app.screenshot("pasted-bom-fence");
-    await expect(composer.getByText(/^<vetra-thread:\/\/v2\//)).toBeVisible();
+    await expect(composer.getByText(/^<t3-thread:\/\/v2\//)).toBeVisible();
     await expect(composer.getByText("Release notes", { exact: true })).toBeVisible();
   },
 );

@@ -393,36 +393,35 @@ substrings of earlier ones. Every pair is product identity — something a user 
 persisted, or something that would collide with an installed t3code (see the script for the live
 list):
 
-| Upstream                                               | Vetra                                                           |
-| ------------------------------------------------------ | --------------------------------------------------------------- |
-| `T3 Code` / `T3-Code` / `T3 CODE`                      | `Vetra Code` / `Vetra-Code` / `VETRA CODE`                      |
-| `T3 Connect` / `t3-connect/`                           | `Vetra Connect` / `vetra-connect/`                              |
-| `T3 Chat` / `t3-chat`                                  | `Vetra Chat` / `vetra-chat`                                     |
-| `npx t3 ` / `` `t3 `` / `<code>t3 `                    | `vetra ` / `` `vetra `` / `<code>vetra `                        |
-| `npx t3@` / `` `t3` `` (the CLI, not the `t3` package) | `npx @vetra-code/server@` / `` `vetra` ``                       |
-| `T3CODE_` / `T3_`                                      | `VETRA_`                                                        |
-| `com.t3tools.*` / `/com/t3tools/`                      | `com.vetra.*` / `/com/vetra/`                                   |
-| `T3SnapShot` / `snap-shot@t3.codes`                    | `VetraSnapShot` / `snap-shot@vetra.code`                        |
-| `x-scheme-handler/t3code` / `t3code://`                | `x-scheme-handler/vetra` / `vetra://`                           |
-| `t3code-dev:`                                          | `vetra-dev:`                                                    |
-| `t3code.service` / `t3.json`                           | `vetra-code.service` / `vetra.json`                             |
-| `t3_session` / `t3_code`                               | `vetra_session` / `vetra_code`                                  |
-| `t3-code` (MCP server name, not `t3-codex`)            | `vetra-code`                                                    |
-| `mcp add … t3 ` / `mcp login t3` (outside-agent setup) | `mcp add … vetra-code ` / `mcp login vetra-code`                |
-| `T3 thread` / `T3-owned` / `T3 tool`                   | `Vetra Code thread` / `Vetra-owned` / `Vetra Code tool`         |
-| `T3 server` / `T3 runtime` / `T3 turn`                 | `Vetra Code server` / `Vetra Code runtime` / `Vetra Code turn`  |
-| `"t3code.` / `"t3code:` / `` `t3code: ``               | `"vetra.` / `"vetra:` / `` `vetra: ``                           |
-| `t3.pullRequests.`                                     | `vetra.pullRequests.`                                           |
-| `.well-known/t3/` / `t3-env:`                          | `.well-known/vetra/` / `vetra-env:`                             |
-| `t3-citation` / `t3-context` / `t3-assistant-citation` | `vetra-citation` / `vetra-context` / `vetra-assistant-citation` |
-| `t3-thread://` / `"t3-thread"`                         | `vetra-thread://` / `"vetra-thread"`                            |
-| `.t3-capture-` / `t3-snap-shot-` / `t3-kde-bus-`       | `.vetra-capture-` / `vetra-snap-shot-` / `vetra-kde-bus-`       |
-| `t3-kde-snap-shot` / `t3-hyprland-snap-shot`           | `vetra-kde-snap-shot` / `vetra-hyprland-snap-shot`              |
-| `t3-relay` / `t3_relay` / `t3-test`                    | `vetra-relay` / `vetra_relay` / `vetra-test`                    |
-| `t3code/pr-` (pull request branches)                   | `vetra/pr-`                                                     |
+| Upstream                                               | Vetra                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------- |
+| `T3 Code` / `T3-Code` / `T3 CODE`                      | `Vetra Code` / `Vetra-Code` / `VETRA CODE`                     |
+| `T3 Connect` / `t3-connect/`                           | `Vetra Connect` / `vetra-connect/`                             |
+| `T3 Chat` / `t3-chat`                                  | `Vetra Chat` / `vetra-chat`                                    |
+| `npx t3 ` / `` `t3 `` / `<code>t3 `                    | `vetra ` / `` `vetra `` / `<code>vetra `                       |
+| `npx t3@` / `` `t3` `` (the CLI, not the `t3` package) | `npx @vetra-code/server@` / `` `vetra` ``                      |
+| `T3CODE_` / `T3_`                                      | `VETRA_`                                                       |
+| `com.t3tools.*` / `/com/t3tools/`                      | `com.vetra.*` / `/com/vetra/`                                  |
+| `T3SnapShot` / `snap-shot@t3.codes`                    | `VetraSnapShot` / `snap-shot@vetra.code`                       |
+| `x-scheme-handler/t3code` / `t3code://`                | `x-scheme-handler/vetra` / `vetra://`                          |
+| `t3code-dev:`                                          | `vetra-dev:`                                                   |
+| `t3code.service` / `t3.json`                           | `vetra-code.service` / `vetra.json`                            |
+| `t3_session` / `t3_code`                               | `vetra_session` / `vetra_code`                                 |
+| `t3-code` (MCP server name, not `t3-codex`)            | `vetra-code`                                                   |
+| `mcp add … t3 ` / `mcp login t3` (outside-agent setup) | `mcp add … vetra-code ` / `mcp login vetra-code`               |
+| `T3 thread` / `T3-owned` / `T3 tool`                   | `Vetra Code thread` / `Vetra-owned` / `Vetra Code tool`        |
+| `T3 server` / `T3 runtime` / `T3 turn`                 | `Vetra Code server` / `Vetra Code runtime` / `Vetra Code turn` |
+| `"t3code.` / `"t3code:` / `` `t3code: ``               | `"vetra.` / `"vetra:` / `` `vetra: ``                          |
+| `t3.pullRequests.`                                     | `vetra.pullRequests.`                                          |
+| `t3-env:` (relay JWT issuer and audience)              | `vetra-env:`                                                   |
+| `t3-assistant-citation` (CSS highlight names)          | `vetra-assistant-citation`                                     |
+| `.t3-capture-` / `t3-snap-shot-` / `t3-kde-bus-`       | `.vetra-capture-` / `vetra-snap-shot-` / `vetra-kde-bus-`      |
+| `t3-kde-snap-shot` / `t3-hyprland-snap-shot`           | `vetra-kde-snap-shot` / `vetra-hyprland-snap-shot`             |
+| `t3-relay` / `t3_relay` / `t3-test`                    | `vetra-relay` / `vetra_relay` / `vetra-test`                   |
+| `t3code/pr-` (pull request branches)                   | `vetra/pr-`                                                    |
 
 Names that stay upstream's. Adding any of these to the table would undo the reason merges are
-cheap:
+cheap, or, for wire names, stop T3's mobile app from pairing with a Vetra server:
 
 | Kind                | Value                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------ |
@@ -433,6 +432,7 @@ cheap:
 | Scratch prefixes    | `t3code-*` and `t3-*` mkdtemp names, `t3env_*` test credentials                                  |
 | Native crates       | `t3-resource-monitor`                                                                            |
 | File paths          | every path upstream also ships, including `T3Wordmark.tsx` and `.agents/skills/test-t3-app`      |
+| Mobile wire names   | `/.well-known/t3/environment`, `urn:t3:` token type, `t3-context:`/`t3-citation:`/`t3-thread://` |
 
 Runtime constants that must not drift, even if a merge conflict "resolves" them back:
 

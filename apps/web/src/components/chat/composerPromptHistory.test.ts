@@ -85,9 +85,9 @@ describe("recallableComposerPrompt", () => {
 
   it("removes canonical references without restoring dangling chips", () => {
     const sent =
-      "Look at [Terminal](vetra-context://v1/terminal/term-1) please\n    indented  code\n![image](vetra-context://v1/image/img-1)";
+      "Look at [Terminal](t3-context://v1/terminal/term-1) please\n    indented  code\n![image](t3-context://v1/image/img-1)";
     expect(recallableComposerPrompt(sent)).toBe("Look at please\n    indented  code");
-    expect(recallableComposerPrompt("![image](vetra-context://v1/image/img-1)")).toBe("");
+    expect(recallableComposerPrompt("![image](t3-context://v1/image/img-1)")).toBe("");
   });
 });
 
@@ -123,7 +123,7 @@ describe("buildComposerPromptHistoryEntries", () => {
       {
         id: "m1",
         role: "user",
-        text: `Agent in ${threadChip} finished on ${machineChip}. See [Gone](vetra-context://v1/thread/gone) ![shot](vetra-context://v1/image/img-1)`,
+        text: `Agent in ${threadChip} finished on ${machineChip}. See [Gone](t3-context://v1/thread/gone) ![shot](t3-context://v1/image/img-1)`,
         context: { version: 1, records: [thread, unmentioned, machine] },
       },
     ]);

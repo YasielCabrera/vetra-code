@@ -16,6 +16,10 @@ import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
 import * as Tracer from "effect/Tracer";
 import { HttpClient, HttpClientRequest, HttpRouter, HttpServerResponse } from "effect/http";
+import * as Etag from "effect/http/Etag";
+import * as HttpPlatform from "effect/http/HttpPlatform";
+import * as HttpApi from "effect/http-api/HttpApi";
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { openMediaFile } from "./assets/MediaFile.ts";
 
 import {
@@ -25,7 +29,7 @@ import {
   injectMcpAppThemeBootstrap,
   MCP_APP_MAX_HTML_BYTES,
 } from "@t3tools/shared/mcpApp";
-import { ORCHESTRATION_PROTOCOL_HEADER } from "@t3tools/contracts";
+import { EnvironmentHttpApi, ORCHESTRATION_PROTOCOL_HEADER } from "@t3tools/contracts";
 import {
   DESKTOP_READINESS_PROOF_PATH,
   isValidDesktopReadinessProof,
@@ -33,6 +37,8 @@ import {
 import { FILE_PREVIEW_SCROLL_SCRIPT } from "@t3tools/shared/htmlRender";
 
 import * as ServerConfig from "./config.ts";
+import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
+import { descriptorOf } from "./peer/PeerLinks.testkit.ts";
 
 import { assetResponseHeaders, assetFileResponse, downloadContentDisposition } from "./http.ts";
 import * as ServerHttp from "./http.ts";
@@ -320,6 +326,52 @@ describe("desktop readiness proof", () => {
       const get = yield* serveRoute({});
 
       expect((yield* get("?challenge=abc123")).status).toBe(404);
+    }).pipe(Effect.scoped),
+  );
+});
+
+describe("environment descriptor", () => {
+  class MetadataTestApi extends HttpApi.make("environment").add(
+    EnvironmentHttpApi.groups.metadata,
+  ) {}
+  const descriptor = descriptorOf("environment-descriptor", "Desk");
+
+  // Spelled out: T3's mobile app discovers an environment at exactly this path.
+  it.effect("answers on the path T3 clients ask", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          HttpRouter.toWebHandler(
+            HttpApiBuilder.layer(MetadataTestApi).pipe(
+              Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),
+              // Request handlers read these from the app's own context.
+              Layer.provideMerge(
+                Layer.succeed(
+                  ServerEnvironment.ServerEnvironment,
+                  ServerEnvironment.ServerEnvironment.of({
+                    getEnvironmentId: Effect.succeed(descriptor.environmentId),
+                    getDescriptor: Effect.succeed(descriptor),
+                  }),
+                ),
+              ),
+              Layer.provideMerge(
+                HttpPlatform.layer.pipe(
+                  Layer.provideMerge(NodeServices.layer),
+                  Layer.provideMerge(Etag.layerWeak),
+                ),
+              ),
+            ),
+            { disableLogger: true },
+          ),
+        ),
+        ({ dispose }) => Effect.promise(() => dispose()),
+      );
+
+      const response = yield* Effect.promise(() =>
+        handler(new Request("http://127.0.0.1:3773/.well-known/t3/environment")),
+      );
+      expect(response.status).toBe(200);
+      expect(yield* Effect.promise(() => response.json())).toEqual(descriptor);
     }).pipe(Effect.scoped),
   );
 });

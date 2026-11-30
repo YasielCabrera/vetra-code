@@ -74,8 +74,8 @@ describe("ticketCaptureSelection", () => {
     ).toEqual({
       text: [
         "[cart.ts](src/cart.ts)",
-        "[cart.ts L3 to L4](vetra-context://v1/review-comment/review-comment_file-comment-1)",
-        "[Checkout bugs](vetra-context://v1/thread/thread_thread-1)",
+        "[cart.ts L3 to L4](t3-context://v1/review-comment/review-comment_file-comment-1)",
+        "[Checkout bugs](t3-context://v1/thread/thread_thread-1)",
       ].join("\n\n"),
       context: { version: 1, records: [reviewRecord, threadRecord] },
     });
@@ -85,7 +85,7 @@ describe("ticketCaptureSelection", () => {
     const selection = ticketCaptureSelection([quote]);
     expect(selection.context).toBeUndefined();
     expect(selection.text).toMatch(
-      /^\[[^\]]+\]\(vetra-citation:\/\/v1\/env-1\/thread-1\/message-1\?text=The\+cart\+total/,
+      /^\[[^\]]+\]\(t3-citation:\/\/v1\/env-1\/thread-1\/message-1\?text=The\+cart\+total/,
     );
   });
 });

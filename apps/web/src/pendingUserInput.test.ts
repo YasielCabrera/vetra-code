@@ -33,7 +33,7 @@ describe("projectPendingUserInputAnswer", () => {
   it("sends thread chips as readable links with the actual thread ID", () => {
     const answer = `Compare ${formatInlineContextReference(threadContextReference(record))}`;
     expect(projectPendingUserInputAnswer(answer, [record])).toBe(
-      "Compare [Reference work](vetra-thread://v2/env-answer/reference-thread)",
+      "Compare [Reference work](t3-thread://v2/env-answer/reference-thread)",
     );
   });
 
@@ -120,12 +120,12 @@ describe("projectPendingUserInputAnswer", () => {
       .join(" ");
     const projected = projectPendingUserInputAnswer(answer, [record, ticket, plan]);
 
-    expect(projected).toContain("[Reference work](vetra-thread://v2/env-answer/reference-thread)");
+    expect(projected).toContain("[Reference work](t3-thread://v2/env-answer/reference-thread)");
     expect(projected).toContain("ticket: T-42\nticketId: ticket-answer\ntitle: Login loop");
     expect(projected).toContain('t3_ticket_get(ticket="ticket-answer")');
     expect(projected).toContain("plan: T-42/P1\nplanId: plan-answer\nticket: T-42");
     expect(projected).toContain('t3_ticket_plan_get(plan="plan-answer")');
-    expect(projected).not.toContain("vetra-context://");
+    expect(projected).not.toContain("t3-context://");
   });
 });
 

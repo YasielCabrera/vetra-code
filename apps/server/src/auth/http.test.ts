@@ -231,7 +231,8 @@ it.live("checks token-endpoint DPoP proofs without writing replay state", () =>
         body: new URLSearchParams({
           grant_type: AuthTokenExchangeGrantType,
           subject_token: subjectToken,
-          subject_token_type: AuthEnvironmentBootstrapTokenType,
+          // Spelled out: T3's mobile app sends exactly this when it pairs.
+          subject_token_type: "urn:t3:params:oauth:token-type:environment-bootstrap",
           requested_token_type: AuthAccessTokenType,
         }),
       });

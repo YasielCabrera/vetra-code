@@ -187,7 +187,7 @@ export async function startEnvironment(
     processes.push(spawn(runner("dev:web", ["--", "--host", "127.0.0.1"]), baseEnv, log));
     for (let i = 0; ; i++) {
       try {
-        if ((await fetch(`${webOrigin}/.well-known/vetra/environment`)).ok) break;
+        if ((await fetch(`${webOrigin}/.well-known/t3/environment`)).ok) break;
       } catch {}
       if (i > 300) throw new Error(`web client for ${home} never answered; see ${log}`);
       await new Promise((r) => setTimeout(r, 500));
@@ -195,7 +195,7 @@ export async function startEnvironment(
   }
   const reachableHost = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host;
   const origin = `http://${reachableHost.includes(":") ? `[${reachableHost}]` : reachableHost}:${serverPort}`;
-  const descriptor = await (await fetch(`${origin}/.well-known/vetra/environment`)).json();
+  const descriptor = await (await fetch(`${origin}/.well-known/t3/environment`)).json();
   return {
     home,
     origin,

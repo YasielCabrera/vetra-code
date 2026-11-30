@@ -70,38 +70,36 @@ describe("thread link destinations", () => {
 
 describe("thread links", () => {
   it("takes the ids verbatim, percent escapes included", () => {
-    expect(parseThreadLinkHref("vetra-thread://v1/mcp:1234")).toEqual(v1("mcp:1234"));
-    expect(parseThreadLinkHref("vetra-thread://v1/thread:delegated-task:mcp%3A1")).toEqual(
+    expect(parseThreadLinkHref("t3-thread://v1/mcp:1234")).toEqual(v1("mcp:1234"));
+    expect(parseThreadLinkHref("t3-thread://v1/thread:delegated-task:mcp%3A1")).toEqual(
       v1("thread:delegated-task:mcp%3A1"),
     );
-    expect(parseThreadLinkHref("vetra-thread://v2/env-1/thread:a/b%3A1")).toEqual(
+    expect(parseThreadLinkHref("t3-thread://v2/env-1/thread:a/b%3A1")).toEqual(
       ref("env-1", "thread:a/b%3A1"),
     );
   });
 
   it("rejects other links and an empty id", () => {
     expect(parseThreadLinkHref("https://t3.codes")).toBeNull();
-    expect(parseThreadLinkHref("vetra-thread://v1/")).toBeNull();
-    expect(parseThreadLinkHref("vetra-thread://v1/ ")).toBeNull();
-    expect(parseThreadLinkHref("vetra-thread://v2/env-1")).toBeNull();
-    expect(parseThreadLinkHref("vetra-thread://v2/env-1/")).toBeNull();
-    expect(parseThreadLinkHref("vetra-thread://v2//chat-1")).toBeNull();
+    expect(parseThreadLinkHref("t3-thread://v1/")).toBeNull();
+    expect(parseThreadLinkHref("t3-thread://v1/ ")).toBeNull();
+    expect(parseThreadLinkHref("t3-thread://v2/env-1")).toBeNull();
+    expect(parseThreadLinkHref("t3-thread://v2/env-1/")).toBeNull();
+    expect(parseThreadLinkHref("t3-thread://v2//chat-1")).toBeNull();
   });
 
   it("resolves a percent-encoded id when the id as written names no thread", () => {
     const title = titlesIn({ local: { "thread:project:1": "Decoded", "provider%3A1": "Literal" } });
     expect(
       relabelThreadLinks(
-        "[a](vetra-thread://v1/thread%3Aproject%3A1) [b](vetra-thread://v1/provider%3A1)",
+        "[a](t3-thread://v1/thread%3Aproject%3A1) [b](t3-thread://v1/provider%3A1)",
         local,
         title,
       ),
-    ).toBe(
-      "[Decoded](vetra-thread://v1/thread:project:1) [Literal](vetra-thread://v1/provider%3A1)",
-    );
+    ).toBe("[Decoded](t3-thread://v1/thread:project:1) [Literal](t3-thread://v1/provider%3A1)");
     const untitled = titlesIn({ local: { "a%3A1": "", "a:1": "Other" } });
-    expect(relabelThreadLinks("[Kept](vetra-thread://v1/a%3A1)", local, untitled)).toBe(
-      "[Kept](vetra-thread://v1/a%3A1)",
+    expect(relabelThreadLinks("[Kept](t3-thread://v1/a%3A1)", local, untitled)).toBe(
+      "[Kept](t3-thread://v1/a%3A1)",
     );
   });
 
@@ -109,35 +107,33 @@ describe("thread links", () => {
     const title = titlesIn({ local: { t1: "Here" }, there: { t1: "There" } });
     expect(
       relabelThreadLinks(
-        "<vetra-thread://v2/there/t1> and [old](vetra-thread://v2/local/t1)",
+        "<t3-thread://v2/there/t1> and [old](t3-thread://v2/local/t1)",
         local,
         title,
       ),
-    ).toBe("[There](vetra-thread://v2/there/t1) and [Here](vetra-thread://v2/local/t1)");
+    ).toBe("[There](t3-thread://v2/there/t1) and [Here](t3-thread://v2/local/t1)");
   });
 
   it("reads an angle-bracketed destination as the labeled link, not an autolink", () => {
     const title = titlesIn({ local: { t1: "Here" }, there: { t1: "There" } });
     expect(
       relabelThreadLinks(
-        "[old](<vetra-thread://v2/there/t1>) and [older](<vetra-thread://v2/local/t1>)",
+        "[old](<t3-thread://v2/there/t1>) and [older](<t3-thread://v2/local/t1>)",
         local,
         title,
       ),
-    ).toBe("[There](vetra-thread://v2/there/t1) and [Here](vetra-thread://v2/local/t1)");
+    ).toBe("[There](t3-thread://v2/there/t1) and [Here](t3-thread://v2/local/t1)");
     expect(
-      relabelThreadLinks("[Kept label](<vetra-thread://v2/local/t1>)", local, () => undefined),
+      relabelThreadLinks("[Kept label](<t3-thread://v2/local/t1>)", local, () => undefined),
     ).toBe("Kept label");
-    expect(threadLinkRefs("[a](<vetra-thread://v2/there/t2>)", local)).toEqual([
-      ref("there", "t2"),
-    ]);
+    expect(threadLinkRefs("[a](<t3-thread://v2/there/t2>)", local)).toEqual([ref("there", "t2")]);
     for (const threadId of ["mcp:launch:qa(1)", "mcp:launch:qa)"]) {
       const thread = ref("there", threadId);
       const link = formatThreadLink(thread, "Original");
-      expect(link).toBe(`[Original](<vetra-thread://v2/there/${threadId}>)`);
+      expect(link).toBe(`[Original](<t3-thread://v2/there/${threadId}>)`);
       expect(threadLinkRefs(link, local)).toEqual([thread]);
       expect(relabelThreadLinks(link, local, () => "Renamed")).toBe(
-        `[Renamed](<vetra-thread://v2/there/${threadId}>)`,
+        `[Renamed](<t3-thread://v2/there/${threadId}>)`,
       );
       expect(relabelThreadLinks(link, local, () => undefined)).toBe("Original");
     }
@@ -146,23 +142,23 @@ describe("thread links", () => {
   it("turns a v2 link it cannot resolve into plain text, never the raw link", () => {
     expect(
       relabelThreadLinks(
-        "<vetra-thread://v2/there/t1>, <vetra-thread://v2/local/t1>, [Old title](vetra-thread://v2/there/t1)",
+        "<t3-thread://v2/there/t1>, <t3-thread://v2/local/t1>, [Old title](t3-thread://v2/there/t1)",
         local,
         () => undefined,
       ),
     ).toBe("Thread on another machine, Thread no longer available, Old title");
-    expect(relabelThreadLinks("[Old](vetra-thread://v1/t1)", local, () => undefined)).toBe(
-      "[Old](vetra-thread://v1/t1)",
+    expect(relabelThreadLinks("[Old](t3-thread://v1/t1)", local, () => undefined)).toBe(
+      "[Old](t3-thread://v1/t1)",
     );
-    expect(
-      relabelThreadLinks("See <vetra-thread://v1/gone>", local, () => undefined, japanese),
-    ).toBe("See スレッドは利用できなくなりました");
+    expect(relabelThreadLinks("See <t3-thread://v1/gone>", local, () => undefined, japanese)).toBe(
+      "See スレッドは利用できなくなりました",
+    );
   });
 
   it.each(["\r", "\r\n", "\n"])(
     "keeps BOM-prefixed thread link examples literal with %j line endings",
     (eol) => {
-      const link = "<vetra-thread://v2/local/t>";
+      const link = "<t3-thread://v2/local/t>";
       for (const fence of ["~~~", "```"]) {
         const example = [`\uFEFF${fence}`, link, fence].join(eol);
         expect(replaceThreadLinks(`${example}${eol}${link}`, () => "linked")).toBe(
@@ -182,7 +178,7 @@ describe("thread links", () => {
     (indent, prose) => {
       for (const bom of ["", "\uFEFF"]) {
         const example = `${bom}${indent}~~~\n${prose.trimEnd()}\n${prose}See `;
-        expect(replaceThreadLinks(`${example}<vetra-thread://v2/local/t>`, () => "linked")).toBe(
+        expect(replaceThreadLinks(`${example}<t3-thread://v2/local/t>`, () => "linked")).toBe(
           `${example}linked`,
         );
       }
@@ -198,8 +194,8 @@ describe("thread links", () => {
   ])(
     "keeps indented code literal and rewrites prose after %s",
     (_name, before, indent, fence, quote) => {
-      const inside = "<vetra-thread://v2/local/code>";
-      const outside = "<vetra-thread://v2/local/prose>";
+      const inside = "<t3-thread://v2/local/code>";
+      const outside = "<t3-thread://v2/local/prose>";
       const example = `${before}${indent}${fence}\n${indent}${inside}\n${quote.trimEnd()}\n${quote}See `;
       expect(replaceThreadLinks(`${example}${outside}`, () => "linked")).toBe(`${example}linked`);
     },
@@ -213,7 +209,7 @@ describe("thread links", () => {
     ["deeply nested quotes", ">".repeat(6000) + " text\n\n    ~~~"],
   ])("rewrites the prose link after %s", (_name, before) => {
     const prose = `${before}\n\nSee `;
-    expect(replaceThreadLinks(`${prose}<vetra-thread://v2/local/prose>`, () => "linked")).toBe(
+    expect(replaceThreadLinks(`${prose}<t3-thread://v2/local/prose>`, () => "linked")).toBe(
       `${prose}linked`,
     );
   });
@@ -221,73 +217,65 @@ describe("thread links", () => {
   it("rewrites a link in footnote prose before an indented fence", () => {
     const footnote = "Note[^n].\n\n[^n]: note\n\n    See ";
     expect(
-      replaceThreadLinks(`${footnote}<vetra-thread://v2/local/prose>\n\n    ~~~`, () => "linked"),
+      replaceThreadLinks(`${footnote}<t3-thread://v2/local/prose>\n\n    ~~~`, () => "linked"),
     ).toBe(`${footnote}linked\n\n    ~~~`);
   });
 
   it.each([
-    ["a paragraph code span", "Intro\n    ```\n    <vetra-thread://v2/local/code>\n    ```"],
+    ["a paragraph code span", "Intro\n    ```\n    <t3-thread://v2/local/code>\n    ```"],
     [
       "a fence with over-indented markers",
-      "~~~\n    ~~~\n    ~~~\n<vetra-thread://v2/local/code>\n~~~",
+      "~~~\n    ~~~\n    ~~~\n<t3-thread://v2/local/code>\n~~~",
     ],
     [
       "a fence in a footnote",
-      "Note[^n].\n\n[^n]: note\n\n    ~~~\n    <vetra-thread://v2/local/code>\n    ~~~",
+      "Note[^n].\n\n[^n]: note\n\n    ~~~\n    <t3-thread://v2/local/code>\n    ~~~",
     ],
   ])("keeps links literal inside %s and rewrites the link after it", (_name, code) => {
     const prose = `${code}\n\nSee `;
-    expect(replaceThreadLinks(`${prose}<vetra-thread://v2/local/prose>`, () => "linked")).toBe(
+    expect(replaceThreadLinks(`${prose}<t3-thread://v2/local/prose>`, () => "linked")).toBe(
       `${prose}linked`,
     );
   });
 
   it.each([
-    ["4 spaces", "    ```md\n    <vetra-thread://v1/abc>\n    ```", ""],
-    ["tab", "\t```md\n\t<vetra-thread://v1/abc>\n\t```", ""],
-    ["list + 5 spaces", "-     ```md\n      <vetra-thread://v1/abc>\n      ```", ""],
-    ["nested list", "- a\n  -     ```md\n        <vetra-thread://v1/abc>\n        ```", ""],
-    ["nested list with tab", "-\t-     ~~~\n          <vetra-thread://v1/abc>", ""],
-    ["quote + 5 spaces", ">     ```md\n>     <vetra-thread://v1/abc>\n>     ```", "> "],
+    ["4 spaces", "    ```md\n    <t3-thread://v1/abc>\n    ```", ""],
+    ["tab", "\t```md\n\t<t3-thread://v1/abc>\n\t```", ""],
+    ["list + 5 spaces", "-     ```md\n      <t3-thread://v1/abc>\n      ```", ""],
+    ["nested list", "- a\n  -     ```md\n        <t3-thread://v1/abc>\n        ```", ""],
+    ["nested list with tab", "-\t-     ~~~\n          <t3-thread://v1/abc>", ""],
+    ["quote + 5 spaces", ">     ```md\n>     <t3-thread://v1/abc>\n>     ```", "> "],
     [
       "spaced nested quote + 5 spaces",
-      ">    >     ```md\n>    >     <vetra-thread://v1/abc>",
+      ">    >     ```md\n>    >     <t3-thread://v1/abc>",
       ">    > ",
     ],
-    [
-      "quote + list + 5 spaces",
-      "> -     ```md\n>       <vetra-thread://v1/abc>\n>       ```",
-      "> ",
-    ],
-    ["quote + space + tab + list", "> \t-     ```md\n>         <vetra-thread://v1/abc>", "> "],
+    ["quote + list + 5 spaces", "> -     ```md\n>       <t3-thread://v1/abc>\n>       ```", "> "],
+    ["quote + space + tab + list", "> \t-     ```md\n>         <t3-thread://v1/abc>", "> "],
     [
       "quote + list after para",
-      "> para\n> -     ```md\n>       <vetra-thread://v1/abc>\n>       ```",
+      "> para\n> -     ```md\n>       <t3-thread://v1/abc>\n>       ```",
       "> ",
     ],
-    ["1. after paragraph", "Intro\n1.     ```md\n       <vetra-thread://v1/abc>\n       ```", ""],
-    ["ordered list >= 2 after blank", "Intro\n\n2.     ```md\n       <vetra-thread://v1/abc>", ""],
+    ["1. after paragraph", "Intro\n1.     ```md\n       <t3-thread://v1/abc>\n       ```", ""],
+    ["ordered list >= 2 after blank", "Intro\n\n2.     ```md\n       <t3-thread://v1/abc>", ""],
     [
       "quote after blank line past closer",
-      "Example\n\n>       ~~~\n>       ~~~\n>       <vetra-thread://v1/abc>",
+      "Example\n\n>       ~~~\n>       ~~~\n>       <t3-thread://v1/abc>",
       "> ",
     ],
-    [
-      "quote after autolink",
-      "<https://example.com>\n>     ~~~\n>     <vetra-thread://v1/abc>",
-      "> ",
-    ],
-    ["blank line inside indented code", "    ```md\n\n    <vetra-thread://v1/abc>", ""],
-    ["quote after indented code", "    ```md\n>     ```\n>     <vetra-thread://v1/abc>", "> "],
-    ["4 spaces after closer", "    ```md\n    a\n    ```\n    <vetra-thread://v1/abc>", ""],
-    ["4 spaces with U+2028", "    ```\u2028<vetra-thread://v1/t1>```", ""],
+    ["quote after autolink", "<https://example.com>\n>     ~~~\n>     <t3-thread://v1/abc>", "> "],
+    ["blank line inside indented code", "    ```md\n\n    <t3-thread://v1/abc>", ""],
+    ["quote after indented code", "    ```md\n>     ```\n>     <t3-thread://v1/abc>", "> "],
+    ["4 spaces after closer", "    ```md\n    a\n    ```\n    <t3-thread://v1/abc>", ""],
+    ["4 spaces with U+2028", "    ```\u2028<t3-thread://v1/t1>```", ""],
     ["hosted link", "    ```\n    https://app.t3.codes/threads/env/thr\n    ```", ""],
   ])(
     "keeps links inside fence-looking indented code blocks literal (%s)",
     (_name, block, prose) => {
       expect(replaceThreadLinks(block, () => "linked")).toBe(block);
       const after = `${block}\n${prose.trimEnd()}\n${prose}See `;
-      expect(replaceThreadLinks(`${after}<vetra-thread://v2/local/t>`, () => "linked")).toBe(
+      expect(replaceThreadLinks(`${after}<t3-thread://v2/local/t>`, () => "linked")).toBe(
         `${after}linked`,
       );
     },
@@ -295,49 +283,46 @@ describe("thread links", () => {
 
   it("leaves links inside code spans and fences as written", () => {
     const markdown = [
-      "Live [old](vetra-thread://v1/t1), literal `[old](vetra-thread://v1/t1)`.",
+      "Live [old](t3-thread://v1/t1), literal `[old](t3-thread://v1/t1)`.",
       "```md",
-      "<vetra-thread://v2/local/t1>",
+      "<t3-thread://v2/local/t1>",
       "```",
-      "After <vetra-thread://v2/local/t1>",
+      "After <t3-thread://v2/local/t1>",
     ].join("\n");
     expect(relabelThreadLinks(markdown, local, () => "New")).toBe(
       [
-        "Live [New](vetra-thread://v1/t1), literal `[old](vetra-thread://v1/t1)`.",
+        "Live [New](t3-thread://v1/t1), literal `[old](t3-thread://v1/t1)`.",
         "```md",
-        "<vetra-thread://v2/local/t1>",
+        "<t3-thread://v2/local/t1>",
         "```",
-        "After [New](vetra-thread://v2/local/t1)",
+        "After [New](t3-thread://v2/local/t1)",
       ].join("\n"),
     );
     const nested = [
       "> > ```md",
-      ">> <vetra-thread://v2/local/t1>",
+      ">> <t3-thread://v2/local/t1>",
       ">>```",
-      "> > <vetra-thread://v2/local/t1>",
+      "> > <t3-thread://v2/local/t1>",
     ];
     expect(relabelThreadLinks(nested.join("\n"), local, () => "New")).toBe(
-      [...nested.slice(0, 3), "> > [New](vetra-thread://v2/local/t1)"].join("\n"),
+      [...nested.slice(0, 3), "> > [New](t3-thread://v2/local/t1)"].join("\n"),
     );
-    const deepNested = "> > > > > ```\n> > > > > <vetra-thread://v2/local/t1> ```";
+    const deepNested = "> > > > > ```\n> > > > > <t3-thread://v2/local/t1> ```";
     expect(relabelThreadLinks(deepNested, local, () => "New")).toBe(deepNested);
     const labels: Array<string | undefined> = [];
-    const separated = "[Label\u2028> > example](vetra-thread://v1/t1)";
+    const separated = "[Label\u2028> > example](t3-thread://v1/t1)";
     expect(replaceThreadLinks(separated, (_link, label) => void labels.push(label))).toBe(
       separated,
     );
     expect(labels).toEqual(["Label\u2028> > example"]);
-    for (const escaped of [
-      "\\``<vetra-thread://v2/env-1/t1>`",
-      "\\```<vetra-thread://v2/env-1/t1>``",
-    ]) {
+    for (const escaped of ["\\``<t3-thread://v2/env-1/t1>`", "\\```<t3-thread://v2/env-1/t1>``"]) {
       expect(threadLinkRefs(escaped, local)).toEqual([]);
     }
   });
 
   it("ends code where CommonMark does, so a link after it stays live", () => {
-    const after = "See <vetra-thread://v2/env-1/t1>";
-    const hidden = "<vetra-thread://v2/local/in-code>";
+    const after = "See <t3-thread://v2/env-1/t1>";
+    const hidden = "<t3-thread://v2/local/in-code>";
     for (const markdown of [
       ["```ts", 'const fence = "```";', hidden, "```", after],
       ["> ```ts", '> const fence = "```";', `> ${hidden}`, "> ```", `> ${after}`],
@@ -405,7 +390,7 @@ describe("thread links", () => {
       const joined = markdown.join("\n");
       expect(threadLinkRefs(joined, local)).toEqual([ref("env-1", "t1")]);
       expect(relabelThreadLinks(joined, local, () => "New")).toBe(
-        joined.replace("<vetra-thread://v2/env-1/t1>", "[New](vetra-thread://v2/env-1/t1)"),
+        joined.replace("<t3-thread://v2/env-1/t1>", "[New](t3-thread://v2/env-1/t1)"),
       );
     }
   });
@@ -416,7 +401,7 @@ describe("thread links", () => {
       ["> Use `example", ">     ---"],
       ["> Use `example", "==="],
     ]) {
-      const source = [...markdown, "<vetra-thread://v2/local/t1> end`"].join("\n");
+      const source = [...markdown, "<t3-thread://v2/local/t1> end`"].join("\n");
       expect(threadLinkRefs(source, local)).toEqual([]);
       expect(relabelThreadLinks(source, local, () => "New")).toBe(source);
     }
@@ -425,7 +410,7 @@ describe("thread links", () => {
   it("lists the threads a message's links can name, outside code", () => {
     expect(
       threadLinkRefs(
-        "<vetra-thread://v2/there/t1> [a](vetra-thread://v1/t%3A2) `<vetra-thread://v2/code/t3>`",
+        "<t3-thread://v2/there/t1> [a](t3-thread://v1/t%3A2) `<t3-thread://v2/code/t3>`",
         local,
       ),
     ).toEqual([ref("there", "t1"), ref("local", "t%3A2"), ref("local", "t:2")]);
@@ -442,14 +427,14 @@ describe("thread links", () => {
         return match;
       });
     });
-    expect(
-      threadLinkRefs("<vetra-thread://v2/local/t1> [a](vetra-thread://v2/there/t2)", local),
-    ).toEqual([ref("local", "t1"), ref("there", "t2")]);
+    expect(threadLinkRefs("<t3-thread://v2/local/t1> [a](t3-thread://v2/there/t2)", local)).toEqual(
+      [ref("local", "t1"), ref("there", "t2")],
+    );
   });
 
   it("writes a titleless autolink that opens that exact thread", () => {
     const link = formatThreadLink(ref("env-1", "thread:delegated-task:mcp%3A1"));
-    expect(link).toBe("<vetra-thread://v2/env-1/thread:delegated-task:mcp%3A1>");
+    expect(link).toBe("<t3-thread://v2/env-1/thread:delegated-task:mcp%3A1>");
     expect(parseThreadLinkHref(link.slice(1, -1))).toEqual(
       ref("env-1", "thread:delegated-task:mcp%3A1"),
     );
@@ -457,9 +442,9 @@ describe("thread links", () => {
 
   it("formats a label that would otherwise break the Markdown link", () => {
     expect(formatThreadLink(ref("e", "t1"), "Fix [ci] \\ build")).toBe(
-      "[Fix ci build](vetra-thread://v2/e/t1)",
+      "[Fix ci build](t3-thread://v2/e/t1)",
     );
-    expect(formatThreadLink(ref("e", "t1"), " ] ")).toBe("<vetra-thread://v2/e/t1>");
+    expect(formatThreadLink(ref("e", "t1"), " ] ")).toBe("<t3-thread://v2/e/t1>");
   });
 });
 
@@ -516,9 +501,9 @@ describe("hosted thread links", () => {
       ),
     ).toBe(
       [
-        "See [There](vetra-thread://v2/there/t1).",
-        "[There](vetra-thread://v2/there/t1)",
-        "[There](vetra-thread://v2/there/t1)",
+        "See [There](t3-thread://v2/there/t1).",
+        "[There](t3-thread://v2/there/t1)",
+        "[There](t3-thread://v2/there/t1)",
         "`https://app.vetra.invalid/threads/there/t1`",
         "https://app.vetra.invalid/threads/there/t1?prompt=go",
       ].join("\n"),
@@ -533,7 +518,7 @@ describe("hosted thread links", () => {
 
   it("leaves a hosted link that is part of another link as written", () => {
     const hosted = `${DEFAULT_HOSTED_APP_URL}/threads/there/t1`;
-    const relabeled = "[There](vetra-thread://v2/there/t1)";
+    const relabeled = "[There](t3-thread://v2/there/t1)";
     const title = titlesIn({ there: { t1: "There" } });
     for (const [markdown, expected] of [
       [`https://example.com/?next=${hosted}`],
@@ -547,7 +532,7 @@ describe("hosted thread links", () => {
       [`\\\\\\\\[old](${hosted})`, `\\\\\\\\${relabeled}`],
       [`\\[old](${hosted})`, `\\[old](${relabeled})`],
       [`\\[ ${hosted} ](https://example.com)`, `\\[ ${relabeled} ](https://example.com)`],
-      ["\\[old](vetra-thread://v2/there/t1) \\<vetra-thread://v2/there/t1>"],
+      ["\\[old](t3-thread://v2/there/t1) \\<t3-thread://v2/there/t1>"],
     ] as const) {
       expect(relabelThreadLinks(markdown, local, title)).toBe(expected ?? markdown);
       expect(threadLinkRefs(markdown, local)).toEqual(

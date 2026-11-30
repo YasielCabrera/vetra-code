@@ -1945,7 +1945,7 @@ describe("EnvironmentSupervisor", () => {
         const pathname = new URL(request.url).pathname;
         httpPaths.push(pathname);
         switch (pathname) {
-          case "/.well-known/vetra/environment":
+          case "/.well-known/t3/environment":
             return Promise.resolve(
               Response.json({
                 environmentId: TARGET.environmentId,

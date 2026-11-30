@@ -44,11 +44,11 @@ rejects direct `crypto.randomUUID()` there.
 [`composerContextReferences.ts`][shared] owns the grammar:
 
 ```text
-[label](vetra-context://v1/<kind>/<contextId>)
-![label](vetra-context://v1/image/<contextId>)
+[label](t3-context://v1/<kind>/<contextId>)
+![label](t3-context://v1/image/<contextId>)
 ```
 
-The parser accepts exactly the `vetra-context:` scheme, the `v1` host, one kind segment matching
+The parser accepts exactly the `t3-context:` scheme, the `v1` host, one kind segment matching
 `[a-z][a-z0-9-]{0,39}`, and one id segment matching `[a-z0-9_-]{1,128}` case-insensitively. Query
 strings, fragments, credentials, and extra segments are rejected. Labels are sanitized to survive
 a Markdown link (no brackets or line breaks, at most 200 characters, never empty). Links that fail
@@ -135,7 +135,7 @@ attachments use the same caret-first behavior. Removing a chip in the editor rem
 removing a preview screenshot thumbnail removes its annotation and chip.
 
 The transcript resolves a message with `resolveUserMessageContext`: structured context is used as
-is, older messages are upgraded in memory. `ChatMarkdown` renders `vetra-context://` links through
+is, older messages are upgraded in memory. `ChatMarkdown` renders `t3-context://` links through
 `renderContextReference`, which the timeline maps to chips through the web context-presentation
 registry. The registry declares compact, details, and expanded capabilities for every known kind,
 rejects duplicate surface handlers, and provides the unresolved fallback. Terminal excerpts,
@@ -171,7 +171,7 @@ remain only for files no chip references.
 ## Clipboard
 
 Every copy path writes the canonical Markdown as `text/plain` and, when the selection holds
-chips, a structured fragment under `web application/x-vetra-context-fragment+json`
+chips, a structured fragment under `web application/x-t3-context-fragment+json`
 (`ComposerContextClipboardFragment`: version, source environment/thread/message, records; no
 bytes, no URLs). Composer copy and cut add it through a Lexical command listener; transcript
 selection copy adds it from an `onCopyCapture` on the user message body while chips re-emit their

@@ -132,7 +132,7 @@ describe("TicketDrafting", () => {
           sourceThreadId: SOURCE_THREAD_ID,
           instruction: "Checkout crashes when the cart is empty",
           selection: {
-            text: "[cart.ts](vetra-context://v1/mention/mention_cart)",
+            text: "[cart.ts](t3-context://v1/mention/mention_cart)",
             context: selectionContext,
           },
           modelSelection: MODEL,
@@ -174,7 +174,7 @@ describe("TicketDrafting", () => {
             "Checkout crashes when the cart is empty",
             "</context>",
             '<context kind="ticket-draft-selection">',
-            "[cart.ts](vetra-context://v1/mention/mention_cart)",
+            "[cart.ts](t3-context://v1/mention/mention_cart)",
             "</context>",
             "</t3_context>",
           ].join("\n"),

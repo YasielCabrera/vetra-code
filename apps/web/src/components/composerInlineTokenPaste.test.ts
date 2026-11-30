@@ -16,7 +16,7 @@ const thread = {
 const clipboard = (data: Record<string, string>) =>
   readPastedComposerClipboard({ getData: (type) => data[type] ?? "" });
 const chip = (title: string) =>
-  `[${title}](vetra-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
+  `[${title}](t3-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
 
 /** Imports every record it is offered, as the composer does for a thread its agent can read. */
 const importAll =
@@ -43,7 +43,7 @@ describe("importPastedComposerText", () => {
 
   it("makes a chip of a v2 link pasted without Vetra Code's clipboard format", () => {
     const text = importPastedComposerText(
-      clipboard({ "text/plain": "[Login](vetra-thread://v2/env-1/thread-1)" }),
+      clipboard({ "text/plain": "[Login](t3-thread://v2/env-1/thread-1)" }),
       importAll([]),
     );
     expect(text).toBe(chip("Login"));
@@ -61,9 +61,9 @@ describe("importPastedComposerText", () => {
   });
 
   it("drops a leading BOM so a fenced link example stays literal and the link after it a chip", () => {
-    const fenced = "~~~\n<vetra-thread://v2/env-1/thread-1>\n~~~";
+    const fenced = "~~~\n<t3-thread://v2/env-1/thread-1>\n~~~";
     const text = importPastedComposerText(
-      clipboard({ "text/plain": `\uFEFF${fenced}\n<vetra-thread://v2/env-1/thread-1>` }),
+      clipboard({ "text/plain": `\uFEFF${fenced}\n<t3-thread://v2/env-1/thread-1>` }),
       importAll([]),
     );
     expect(text).toBe(`${fenced}\n${chip("Thread")}`);

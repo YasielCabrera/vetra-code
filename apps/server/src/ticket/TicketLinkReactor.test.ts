@@ -181,7 +181,7 @@ const sentMessage = (
     runId: null,
     nodeId: null,
     role: "user",
-    text: tickets.map((ticket) => `[T-${ticket.number}](vetra-context://v1/ticket/x)`).join(" "),
+    text: tickets.map((ticket) => `[T-${ticket.number}](t3-context://v1/ticket/x)`).join(" "),
     context: { version: 1, records },
     attachments: [],
     streaming: false,
