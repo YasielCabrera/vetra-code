@@ -31,7 +31,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
   apnsDeliveryJobSigningSecret: Redacted.make("job-secret"),
   clerkSecretKey: Redacted.make("clerk-secret"),
   clerkPublishableKey: "pk_test_test",
-  clerkJwtAudience: "vetra-code-relay",
+  clerkJwtAudience: "t3-code-relay",
   cloudMintPrivateKey: Redacted.make(keyPair.privateKey),
   cloudMintPublicKey: keyPair.publicKey,
   managedEndpointBaseDomain: undefined,
@@ -96,7 +96,7 @@ describe("RelayTokens", () => {
         jti: "access-token-1",
         issuedAtEpochSeconds: 100,
         expiresAtEpochSeconds: 1_900,
-        clientId: "vetra-mobile",
+        clientId: "t3-mobile",
         scopes: ["environment:connect", "environment:status", "mobile:registration"],
       });
 
@@ -104,7 +104,7 @@ describe("RelayTokens", () => {
       expect(yield* relayTokens.verifyDpopAccessToken({ token })).toMatchObject({
         sub: "user_123",
         cnf: { jkt: "proof-key-thumbprint" },
-        client_id: "vetra-mobile",
+        client_id: "t3-mobile",
         scope: ["environment:connect", "environment:status", "mobile:registration"],
       });
       yield* TestClock.setTime(1_961_000);
@@ -121,13 +121,13 @@ describe("RelayTokens", () => {
         jti: "web-access-token-1",
         issuedAtEpochSeconds: 100,
         expiresAtEpochSeconds: 200,
-        clientId: "vetra-web",
+        clientId: "t3-web",
         scopes: ["environment:connect", "environment:status"],
       });
 
       yield* TestClock.setTime(150_000);
       expect(yield* relayTokens.verifyDpopAccessToken({ token })).toMatchObject({
-        client_id: "vetra-web",
+        client_id: "t3-web",
         scope: ["environment:connect", "environment:status"],
         cnf: { jkt: "web-proof-key-thumbprint" },
       });
@@ -139,7 +139,7 @@ describe("RelayTokens", () => {
       const relayTokens = yield* RelayTokens.RelayTokens;
       const token = yield* signRelayJwt({
         privateKey: keyPair.privateKey,
-        typ: "vetra-relay-dpop-access+jwt",
+        typ: "t3-relay-dpop-access+jwt",
         payload: {
           iss: "https://relay.example.test",
           aud: "https://relay.example.test",
@@ -147,7 +147,7 @@ describe("RelayTokens", () => {
           jti: "access-token-invalid-scope",
           iat: 100,
           exp: 200,
-          client_id: "vetra-mobile",
+          client_id: "t3-mobile",
           scope: "environment:admin",
           cnf: { jkt: "proof-key-thumbprint" },
         },
@@ -163,7 +163,7 @@ describe("RelayTokens", () => {
       const relayTokens = yield* RelayTokens.RelayTokens;
       const token = yield* signRelayJwt({
         privateKey: keyPair.privateKey,
-        typ: "vetra-relay-dpop-access+jwt",
+        typ: "t3-relay-dpop-access+jwt",
         payload: {
           iss: "https://relay.example.test",
           aud: "https://relay.example.test",
@@ -171,7 +171,7 @@ describe("RelayTokens", () => {
           jti: "web-token-invalid-mobile-scope",
           iat: 100,
           exp: 200,
-          client_id: "vetra-web",
+          client_id: "t3-web",
           scope: "environment:connect mobile:registration",
           cnf: { jkt: "proof-key-thumbprint" },
         },

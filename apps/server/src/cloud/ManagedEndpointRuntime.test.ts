@@ -843,7 +843,7 @@ describe("CloudManagedEndpointRuntime", () => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       for (const rotationBlocked of [false, true]) {
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "vetra-relay-client-log-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-relay-client-log-" });
         const logPath = path.join(baseDir, "userdata", "logs", "relay-client.ndjson");
         const existingLog = "x".repeat(1024 * 1024);
         if (rotationBlocked) {

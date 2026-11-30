@@ -207,7 +207,7 @@ describe("link proof over a non-loopback transport", () => {
           publicKey: unverified.environmentPublicKey,
           token: proof,
           typ: RELAY_LINK_PROOF_TYP,
-          issuer: "vetra-env:wsl-environment",
+          issuer: "t3-env:wsl-environment",
           audience: proofRequest.relayIssuer,
         });
         expect(verified).toMatchObject({

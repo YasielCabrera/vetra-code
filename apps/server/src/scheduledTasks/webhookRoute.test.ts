@@ -59,7 +59,7 @@ const relayProof = Effect.fn("relayProof")(function* (claims: {
     typ: RELAY_HOOK_DELIVERY_TYP,
     payload: {
       iss: relayIssuer,
-      aud: `vetra-env:${environmentId}`,
+      aud: `t3-env:${environmentId}`,
       sub: environmentId,
       jti: `proof:${claims.deliveryId}`,
       iat: now,
@@ -173,8 +173,8 @@ describe("webhook route", () => {
         Effect.promise(() => handler(post(path, "{}", headers)));
       const receivedAt = "2026-10-04T10:00:00.000Z";
       const relayHeaders = {
-        "x-vetra-relay-delivery-id": "relay-1",
-        "x-vetra-relay-received-at": receivedAt,
+        "x-t3-relay-delivery-id": "relay-1",
+        "x-t3-relay-received-at": receivedAt,
       };
       const forged = NodeCrypto.generateKeyPairSync("ed25519", {
         privateKeyEncoding: { format: "pem", type: "pkcs8" },
@@ -187,15 +187,15 @@ describe("webhook route", () => {
         hookId: "id",
         privateKey: forged.privateKey,
       });
-      yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-vetra-relay-delivery": proof });
+      yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-t3-relay-delivery": proof });
       yield* send("/api/hooks/id/tok", relayHeaders);
-      yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-vetra-relay-delivery": forgedProof });
+      yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-t3-relay-delivery": forgedProof });
       yield* send("/api/hooks/id/tok", {
         ...relayHeaders,
-        "x-vetra-relay-delivery-id": "relay-2",
-        "x-vetra-relay-delivery": proof,
+        "x-t3-relay-delivery-id": "relay-2",
+        "x-t3-relay-delivery": proof,
       });
-      yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-vetra-relay-delivery": proof });
+      yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-t3-relay-delivery": proof });
       yield* Effect.promise(() => dispose());
       expect(received.map((request) => request.relayDeliveryId)).toEqual([
         "relay-1",
@@ -221,9 +221,9 @@ describe("webhook route", () => {
       yield* Effect.promise(() =>
         handler(
           post("/api/hooks/id/tok", "{}", {
-            "x-vetra-relay-delivery-id": "relay-1",
-            "x-vetra-relay-received-at": receivedAt,
-            "x-vetra-relay-delivery": proof,
+            "x-t3-relay-delivery-id": "relay-1",
+            "x-t3-relay-received-at": receivedAt,
+            "x-t3-relay-delivery": proof,
           }),
         ),
       );

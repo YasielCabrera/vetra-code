@@ -224,7 +224,7 @@ function verifyEnvironmentResponse(input: {
   return verifyWithEnvironmentKeys({
     token: input.response.proof,
     typ: RELAY_MINT_RESPONSE_TYP,
-    issuer: `vetra-env:${input.environmentId}`,
+    issuer: `t3-env:${input.environmentId}`,
     audience: normalizeRelayIssuer(input.relayIssuer),
     environmentPublicKeys: input.environmentPublicKeys,
     schema: RelayEnvironmentMintResponseProofPayload,
@@ -256,7 +256,7 @@ function verifyEnvironmentHealthResponse(input: {
   return verifyWithEnvironmentKeys({
     token: input.response.proof,
     typ: RELAY_HEALTH_RESPONSE_TYP,
-    issuer: `vetra-env:${input.environmentId}`,
+    issuer: `t3-env:${input.environmentId}`,
     audience: normalizeRelayIssuer(input.relayIssuer),
     environmentPublicKeys: input.environmentPublicKeys,
     schema: RelayEnvironmentHealthResponseProofPayload,
@@ -445,7 +445,7 @@ const make = Effect.gen(function* () {
       );
       const payload = {
         iss: relayIssuer,
-        aud: `vetra-env:${link.environmentId}`,
+        aud: `t3-env:${link.environmentId}`,
         sub: input.userId,
         jti: yield* random.uuidV4().pipe(
           Effect.mapError(
@@ -608,7 +608,7 @@ const make = Effect.gen(function* () {
       );
       const payload = {
         iss: relayIssuer,
-        aud: `vetra-env:${link.environmentId}`,
+        aud: `t3-env:${link.environmentId}`,
         sub: input.userId,
         jti: yield* random.uuidV4().pipe(
           Effect.mapError(

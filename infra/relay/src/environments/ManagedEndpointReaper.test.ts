@@ -12,7 +12,7 @@ import * as ManagedEndpointReaper from "./ManagedEndpointReaper.ts";
 
 const NOW = "2026-08-25T12:00:00.000Z";
 const NOW_MILLIS = DateTime.makeUnsafe(NOW).epochMilliseconds;
-const PREFIX = "vetracoderelay-managedendpoint-prod-";
+const PREFIX = "t3coderelay-managedendpoint-prod-";
 
 function tunnel(input: {
   readonly id: string;
@@ -233,7 +233,7 @@ function harness(input?: {
     apnsDeliveryJobSigningSecret: Redacted.make("job-secret"),
     clerkSecretKey: Redacted.make("clerk-secret"),
     clerkPublishableKey: "pk_test_test",
-    clerkJwtAudience: "vetra-code-relay",
+    clerkJwtAudience: "t3-code-relay",
     cloudMintPrivateKey: Redacted.make("cloud-private-key"),
     cloudMintPublicKey: "cloud-public-key",
     managedEndpointBaseDomain: "example.test",
@@ -500,7 +500,7 @@ describe("ManagedEndpointReaper", () => {
       ({ stage, expected }) => {
         const stageLegacyTunnels = legacyTunnels.map((entry) => ({
           ...entry,
-          name: entry.name!.replace(PREFIX, `vetracoderelay-managedendpoint-${stage}-`),
+          name: entry.name!.replace(PREFIX, `t3coderelay-managedendpoint-${stage}-`),
         }));
         const state = harness({
           namespace: stage,

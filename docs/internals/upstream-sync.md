@@ -413,11 +413,10 @@ list):
 | `T3 server` / `T3 runtime` / `T3 turn`                 | `Vetra Code server` / `Vetra Code runtime` / `Vetra Code turn` |
 | `"t3code.` / `"t3code:` / `` `t3code: ``               | `"vetra.` / `"vetra:` / `` `vetra: ``                          |
 | `t3.pullRequests.`                                     | `vetra.pullRequests.`                                          |
-| `t3-env:` (relay JWT issuer and audience)              | `vetra-env:`                                                   |
 | `t3-assistant-citation` (CSS highlight names)          | `vetra-assistant-citation`                                     |
 | `.t3-capture-` / `t3-snap-shot-` / `t3-kde-bus-`       | `.vetra-capture-` / `vetra-snap-shot-` / `vetra-kde-bus-`      |
 | `t3-kde-snap-shot` / `t3-hyprland-snap-shot`           | `vetra-kde-snap-shot` / `vetra-hyprland-snap-shot`             |
-| `t3-relay` / `t3_relay` / `t3-test`                    | `vetra-relay` / `vetra_relay` / `vetra-test`                   |
+| `t3-test` (ACP test client name)                       | `vetra-test`                                                   |
 | `t3code/pr-` (pull request branches)                   | `vetra/pr-`                                                    |
 
 Names that stay upstream's. Adding any of these to the table would undo the reason merges are
@@ -433,6 +432,7 @@ cheap, or, for wire names, stop T3's mobile app from pairing with a Vetra server
 | Native crates       | `t3-resource-monitor`                                                                            |
 | File paths          | every path upstream also ships, including `T3Wordmark.tsx` and `.agents/skills/test-t3-app`      |
 | Mobile wire names   | `/.well-known/t3/environment`, `urn:t3:` token type, `t3-context:`/`t3-citation:`/`t3-thread://` |
+| Relay wire names    | `x-t3-relay-*`, `t3-relay-*+jwt`, `t3-env:`, `t3_relay`, `t3-mobile`/`t3-web`, `t3-code-relay*`  |
 
 Runtime constants that must not drift, even if a merge conflict "resolves" them back:
 

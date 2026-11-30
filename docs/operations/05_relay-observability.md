@@ -2,7 +2,7 @@
 
 > Bootstrap note: the dataset names below describe inherited relay resources. Do not target them
 > from Vetra; provision Vetra-owned observability resources before deploying a relay.
-> The relay Alchemy stack (`infra/relay`) provisions stage-scoped Axiom datasets (`vetra-code-relay-traces-<stage>`, `vetra-code-mobile-logs-<stage>`, `vetra-code-mobile-metrics-<stage>`), scoped write-only ingest tokens, the `vetra-code-mobile-sourcemaps-<stage>` R2 bucket, and health dashboards (`vetra-code-relay-health`, `vetra-code-mobile-health`).
+> The relay Alchemy stack (`infra/relay`) provisions stage-scoped Axiom datasets (`t3-code-relay-traces-<stage>`, `vetra-code-mobile-logs-<stage>`, `vetra-code-mobile-metrics-<stage>`), scoped write-only ingest tokens, the `vetra-code-mobile-sourcemaps-<stage>` R2 bucket, and health dashboards (`t3-code-relay-health`, `vetra-code-mobile-health`).
 
 Prefer Axiom dashboards and APL queries over tailing the Cloudflare Worker. Scripted queries use account-level `AXIOM_TOKEN` + `AXIOM_ORG_ID` (runtime ingest tokens are write-only). Effect HTTP attributes live under `attributes.http.*`, and relay custom annotations live under `attributes.custom`.
 

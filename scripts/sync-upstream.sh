@@ -18,7 +18,9 @@
 # Nor for a name a T3 client reads off the wire. T3's mobile app pairs with
 # this server, so the discovery path (`/.well-known/t3/environment`), the
 # bootstrap token type, and the `t3-context:`, `t3-citation:`, and
-# `t3-thread://` link schemes in messages stay upstream's.
+# `t3-thread://` link schemes in messages stay upstream's. So do the relay's
+# names (`x-t3-relay-*` headers, `t3-env:` JWT issuer and audience, `t3_relay`,
+# `t3-mobile`/`t3-web` client IDs, `t3-code-relay`); the relay stays disabled.
 #
 # This is only the mechanical pass. After it runs, follow
 # docs/internals/upstream-sync.md: resolve conflicts, rebrand leftovers, and
@@ -175,7 +177,6 @@ FORK_OWNED_PATHS=(
 # every merge a conflict.
 RENAMES=(
   'assets/prod/t3-black-=assets/prod/vetra-black-'
-  't3coderelay-managedendpoint=vetracoderelay-managedendpoint'
   # Upstream tells users to run the published CLI as `npx t3 <cmd>`. The fork's
   # server package is private, so there is no npx entry point; the command is
   # just `vetra <cmd>`. Keyed on the whole prefix, ahead of the pairs below,
@@ -316,8 +317,6 @@ RENAMES=(
   # whose `T3 Connect` headings are renamed below. Keyed off word and path
   # characters so the guide's own filename, which tracks upstream, is untouched.
   're:(?<![\w/])t3-connect(?!-troubleshooting|[\w/.])=vetra-connect'
-  # The environment JWT's issuer and audience prefix.
-  't3-env:=vetra-env:'
   # CSS highlight names for assistant citations, and drag-and-drop MIME types.
   't3-assistant-citation=vetra-assistant-citation'
   'application/x-t3code-=application/x-vetra-code-'
@@ -328,8 +327,8 @@ RENAMES=(
   # The same server in its hyphenated spelling: the name every provider adapter
   # registers, and the `mcp__vetra-code__*` prefix agents and users' permission
   # allowlists see. A regex pair, because the literal would also rewrite the
-  # `t3-codex-*` scratch prefixes that stay upstream's.
-  're:t3-code(?!x)=vetra-code'
+  # `t3-codex-*` scratch prefixes and the `t3-code-relay` audience that stay upstream's.
+  're:t3-code(?!x|-relay)=vetra-code'
   # The loose matcher for that server name in tool-call titles and metadata.
   't3[-_ ]?code=vetra[-_ ]?code'
 
@@ -409,11 +408,7 @@ RENAMES=(
   'NodePath.join(worktree, ".t3")=NodePath.join(worktree, ".vetra-code")'
   'path.join(home, ".t3",=path.join(home, ".vetra-code",'
   'path.join(yield* HostProcess.HomeDirectory, ".t3", "userdata"=path.join(yield* HostProcess.HomeDirectory, ".vetra-code", "userdata"'
-  # Fixture identity for the relay and the ACP test client.
-  't3code.test=vetra-code.test'
-  't3-relay=vetra-relay'
-  # The relay provider kind on the wire (RelayProviderKind in contracts).
-  't3_relay=vetra_relay'
+  # Fixture identity for the ACP test client.
   't3-test=vetra-test'
   't3code-pr-=vetra-code-pr-'
   # Local branches for pull request checkouts, from PRODUCT_WORKTREE_BRANCH_PREFIX.

@@ -46,7 +46,7 @@ const settings: RelayConfiguration.RelayConfiguration["Service"] = {
   apns: null,
   clerkSecretKey: Redacted.make("clerk-secret-key"),
   clerkPublishableKey: "pk_test_test",
-  clerkJwtAudience: "vetra-code-relay",
+  clerkJwtAudience: "t3-code-relay",
   apnsDeliveryJobSigningSecret: Redacted.make("apns-delivery-secret"),
   cloudMintPrivateKey: Redacted.make(mintKeys.privateKey),
   cloudMintPublicKey: mintKeys.publicKey,
@@ -61,7 +61,7 @@ const readyAllocation: ManagedEndpointAllocations.ManagedEndpointAllocation = {
   environmentId,
   hostname: "env.example.test",
   tunnelId: "tunnel-id",
-  tunnelName: `vetracoderelay-managedendpoint-dev-${endpointKey}`,
+  tunnelName: `t3coderelay-managedendpoint-dev-${endpointKey}`,
   dnsRecordId: "dns-record-id",
   readyAt: "2026-05-25T00:00:00.000Z",
   tunnelReleasedAt: null,
@@ -254,25 +254,25 @@ describe("HookForwarder", () => {
       yield* harness.send(
         new Request(hookUrl("hook-1/tok"), {
           method: "POST",
-          headers: { "x-vetra-relay-delivery": "forged", "x-vetra-relay-delivery-id": "forged" },
+          headers: { "x-t3-relay-delivery": "forged", "x-t3-relay-delivery-id": "forged" },
           body: "{}",
         }),
       );
       const sent = harness.sent[0]!;
       const payload = yield* verifyRelayJwt(RelayHookDeliveryProofPayload, {
         publicKey: mintKeys.publicKey,
-        token: sent.headers["x-vetra-relay-delivery"]!,
+        token: sent.headers["x-t3-relay-delivery"]!,
         typ: RELAY_HOOK_DELIVERY_TYP,
         issuer: settings.relayIssuer,
-        audience: `vetra-env:${environmentId}`,
+        audience: `t3-env:${environmentId}`,
       }).pipe(Effect.provide(EffectNodeCrypto.layerSignature));
       expect(payload).toMatchObject({
         environmentId,
         hookId: "hook-1",
-        deliveryId: sent.headers["x-vetra-relay-delivery-id"],
-        receivedAt: sent.headers["x-vetra-relay-received-at"],
+        deliveryId: sent.headers["x-t3-relay-delivery-id"],
+        receivedAt: sent.headers["x-t3-relay-received-at"],
       });
-      expect(sent.headers["x-vetra-relay-delivery-id"]).not.toBe("forged");
+      expect(sent.headers["x-t3-relay-delivery-id"]).not.toBe("forged");
     }),
   );
 
@@ -576,7 +576,7 @@ describe("HookForwarder", () => {
           new Request(hookUrl("%68ook-1/tok%2Fen", "?a=1"), {
             method: "POST",
             body,
-            headers: { "x-vetra-relay-delivery-id": "forged", "x-sig": "s" },
+            headers: { "x-t3-relay-delivery-id": "forged", "x-sig": "s" },
           }),
         );
         expect(response.status).toBe(202);
@@ -587,7 +587,7 @@ describe("HookForwarder", () => {
         expect([...(hook?.body ?? [])]).toEqual([0, 255, 10]);
         expect(hook?.headers["x-sig"]).toBe("s");
         expect(hook?.hookKey).toBe("hook-1");
-        expect(hook?.headers["x-vetra-relay-delivery-id"]).toBeUndefined();
+        expect(hook?.headers["x-t3-relay-delivery-id"]).toBeUndefined();
         expect(hook?.id).not.toBe("forged");
       }),
     );
