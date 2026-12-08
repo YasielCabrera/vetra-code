@@ -1,6 +1,6 @@
 import type { CodeViewItem, File as FileInstance, FileDiff, PostRenderPhase } from "@pierre/diffs";
 import type { FileOptions } from "@pierre/diffs/react";
-import { type ClipboardEvent, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { DiffWorkerPoolProvider } from "~/components/DiffWorkerPoolProvider";
 import { FindSourceHost } from "~/components/find/FindScope";
@@ -9,11 +9,31 @@ import { usePierreFileFindSource } from "~/components/find/pierreFindSources";
 import { StyledDiffCodeView } from "~/components/diffs/StyledDiffCodeView";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useRenderedAppearance } from "~/hooks/useTheme";
-import { resolveDiffThemeName } from "~/lib/diffRendering";
+import { useDiffThemeName } from "~/lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "~/lib/syntaxHighlighting";
 
-import { FILE_LINK_REVEAL_UNSAFE_CSS } from "./fileSurfaceChrome";
+import { FILE_LINK_REVEAL_UNSAFE_CSS, isScopedSelectAllEvent } from "./fileSurfaceChrome";
 import { SourceSelection } from "./sourceSelection";
+
+function isEditableElement(node: EventTarget) {
+  return (
+    node instanceof Element &&
+    (node.matches("input, textarea") || (node instanceof HTMLElement && node.isContentEditable))
+  );
+}
+
+function isEditableTarget(event: Event) {
+  return event.composedPath().some(isEditableElement);
+}
+
+function isEditableOrSearchTarget(event: Event) {
+  return event
+    .composedPath()
+    .some(
+      (node) =>
+        isEditableElement(node) || (node instanceof Element && node.matches("[data-search-panel]")),
+    );
+}
 
 // The diff surface fades a file in as it mounts; a preview appears at once, as the editable view does.
 const READ_ONLY_SOURCE_UNSAFE_CSS = `${FILE_LINK_REVEAL_UNSAFE_CSS}
@@ -33,6 +53,7 @@ export default function ReadOnlySourcePreview(props: {
   readonly tokenizeMaxLength?: number;
 }) {
   const resolvedTheme = useRenderedAppearance();
+  const diffThemeName = useDiffThemeName(resolvedTheme);
   const defaultWordWrap = useClientSettings((settings) => settings.wordWrap);
   const wordWrap = props.wordWrap ?? defaultWordWrap;
   const { text, onPostRender } = props;
@@ -74,14 +95,24 @@ export default function ReadOnlySourcePreview(props: {
     };
   }, [selection, text]);
   const copySelection = (event: ClipboardEvent<HTMLDivElement>) => {
+    if (isEditableOrSearchTarget(event.nativeEvent)) return;
     const root =
-      event.target instanceof Element
+      (event.target instanceof Element
         ? event.target.closest("diffs-container")?.shadowRoot
-        : undefined;
+        : undefined) ?? wrapper.current?.querySelector("diffs-container")?.shadowRoot;
     const copied = root ? selection.copy(root, text) : undefined;
     if (copied === undefined) return;
     event.clipboardData.setData("text/plain", copied);
     event.preventDefault();
+  };
+  const selectAllSource = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!isScopedSelectAllEvent(event) || isEditableTarget(event.nativeEvent)) return;
+    event.preventDefault();
+    const root = wrapper.current?.querySelector("diffs-container")?.shadowRoot;
+    const pre = root?.querySelector("pre");
+    if (!root || !pre || pre.childNodes.length === 0) return;
+    window.getSelection()?.selectAllChildren(pre);
+    selection.sync(root, text);
   };
   const drawSelection = (
     node: HTMLElement,
@@ -110,7 +141,9 @@ export default function ReadOnlySourcePreview(props: {
         <div
           ref={wrapper}
           className="contents"
+          aria-keyshortcuts="Space Shift+Space"
           onCopy={copySelection}
+          onKeyDown={selectAllSource}
           onPointerDown={(event) => {
             if (event.target instanceof Element && event.target.closest("[data-search-panel]"))
               return;
@@ -131,15 +164,17 @@ export default function ReadOnlySourcePreview(props: {
             options={{
               disableFileHeader: true,
               overflow: wordWrap ? "wrap" : "scroll",
-              theme: resolveDiffThemeName(resolvedTheme),
+              theme: diffThemeName,
               preferredHighlighter: PREFERRED_HIGHLIGHTER,
               ...(props.tokenizeMaxLength === undefined
                 ? {}
                 : { tokenizeMaxLength: props.tokenizeMaxLength }),
               themeType: resolvedTheme,
-              // The find source tracks Pierre's file instances; the viewer also reports diffs.
+              // The find source tracks Pierre's file instances; diffs only draw the selection.
               onPostRender: (node, instance, phase) =>
-                "file" in instance ? find.onPostRender(node, instance, phase) : undefined,
+                "file" in instance
+                  ? find.onPostRender(node, instance, phase)
+                  : drawSelection(node, instance, phase),
             }}
           />
         </div>

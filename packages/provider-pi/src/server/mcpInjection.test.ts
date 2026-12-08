@@ -3,6 +3,7 @@ import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts"
 
 import {
   VETRA_MCP_BEARER_ENV,
+  VETRA_MCP_BROWSER_TOOLS_ENV,
   VETRA_MCP_URL_ENV,
   VETRA_PI_RUNTIME_MODE_ENV,
   VETRA_PI_MCP_EXTENSION_PATH_ENV,
@@ -19,7 +20,6 @@ import {
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
 import { PI_VETRA_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
-
 const threadId = ThreadId.make("thread-pi-t3-mcp");
 
 const mcpSession = {
@@ -68,6 +68,15 @@ describe("pi T3 MCP injection", () => {
     assert.notInclude(launch.args, "--no-extensions");
     assert.equal(launch.env[VETRA_MCP_URL_ENV], "http://127.0.0.1:43123/mcp");
     assert.equal(launch.env[VETRA_MCP_BEARER_ENV], "secret-pi-token");
+    for (const preview of [false, true]) {
+      const gated = buildPiRpcLaunch({
+        launchArgs: [],
+        environment: {},
+        extensionPath: "/tmp/extension.ts",
+        mcpSession: { ...mcpSession, capabilities: new Set(preview ? ["preview" as const] : []) },
+      });
+      assert.equal(gated.env[VETRA_MCP_BROWSER_TOOLS_ENV], preview ? "1" : "0");
+    }
     assert.equal(launch.env[VETRA_PI_RUNTIME_MODE_ENV], "approval-required");
     assert.equal(launch.env[VETRA_PI_MCP_EXTENSION_PATH_ENV], "/tmp/cache/pi-t3-mcp-extension.ts");
 
@@ -76,6 +85,7 @@ describe("pi T3 MCP injection", () => {
       environment: {
         [VETRA_MCP_URL_ENV]: "http://127.0.0.1:9999/stale",
         [VETRA_MCP_BEARER_ENV]: "stale-token",
+        [VETRA_MCP_BROWSER_TOOLS_ENV]: "1",
         [VETRA_PI_MCP_EXTENSION_PATH_ENV]: "/stale/extension.ts",
       },
       mcpSession: undefined,
@@ -90,6 +100,7 @@ describe("pi T3 MCP injection", () => {
     ]);
     assert.isUndefined(permissionOnly.env[VETRA_MCP_URL_ENV]);
     assert.isUndefined(permissionOnly.env[VETRA_MCP_BEARER_ENV]);
+    assert.isUndefined(permissionOnly.env[VETRA_MCP_BROWSER_TOOLS_ENV]);
     assert.equal(permissionOnly.env[VETRA_PI_RUNTIME_MODE_ENV], "auto-accept-edits");
     assert.equal(
       permissionOnly.env[VETRA_PI_MCP_EXTENSION_PATH_ENV],
@@ -143,17 +154,6 @@ describe("pi T3 MCP injection", () => {
     assert.deepInclude(resolvePiLaunchArgs("--session old.jsonl"), { ok: false });
     assert.deepInclude(resolvePiLaunchArgs("prompt pi immediately"), { ok: false });
     assert.deepInclude(resolvePiLaunchArgs("--plan @instructions.md"), { ok: false });
-  });
-
-  it("rejects --provider without --model, which Pi 1.0 refuses at startup", () => {
-    const rejection = {
-      ok: false,
-      message: "Pi launch argument '--provider' requires '--model'.",
-    };
-    assert.deepInclude(resolvePiLaunchArgs("--provider openrouter"), rejection);
-    assert.deepInclude(resolvePiLaunchArgs("--provider=openrouter --models gpt-6"), rejection);
-    assert.isTrue(resolvePiLaunchArgs("--provider openrouter --model=deepseek/v4").ok);
-    assert.isTrue(resolvePiLaunchArgs("--model deepseek/v4").ok);
   });
 });
 

@@ -5,6 +5,7 @@ import {
 } from "@t3tools/client-runtime/thread-pull-requests";
 import {
   matchComposerEnvironmentItems,
+  matchComposerProjectItems,
   matchComposerThreadItems,
 } from "@t3tools/client-runtime/composerThreadItems";
 import { useAtomValue } from "@effect/atom-react";
@@ -34,7 +35,7 @@ import {
   getProviderSlashCommandsForSlashMenu,
 } from "@t3tools/client-runtime/providerSkills";
 import { searchProviderSkills } from "../../providerSkillSearch";
-import { useVisibleThreadShells } from "~/state/entities";
+import { useProjects, useVisibleThreadShells } from "~/state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "~/state/environments";
 import { offersLinkedEnvironmentsAtom } from "~/state/peerLinks";
 import {
@@ -133,6 +134,7 @@ export function useComposerMenuItems({
     pullRequestTextQuery === debouncedPullRequestTextQuery ? pullRequestTextQuery : null;
   const isPathTrigger = composerTriggerKind === "path";
   const environmentThreadShells = useVisibleThreadShells(isPathTrigger);
+  const projects = useProjects();
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
   // may leave out.
   useThreadSearch(
@@ -247,6 +249,15 @@ export function useComposerMenuItems({
           modelOptionsByInstance: modelMentions.modelOptionsByInstance,
           query: composerTrigger.query,
         }),
+        ...matchComposerProjectItems({
+          projects,
+          environmentId,
+          query: composerTrigger.query,
+        }).map((item) => ({
+          ...item,
+          pathKind: "directory" as const,
+          searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
+        })),
         ...workspaceEntries.entries.map((entry) => ({
           id: `path:${entry.kind}:${entry.path}`,
           type: "path" as const,
@@ -267,7 +278,7 @@ export function useComposerMenuItems({
           type: "slash-command",
           command: "model",
           label: "/model",
-          description: gt("Switch response model for this thread"),
+          description: gt`Switch response model for this thread`,
         },
         ...(sideChatAvailable
           ? ([
@@ -276,14 +287,14 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "side",
                 label: "/side",
-                description: sideChatDisabledReason ?? gt("Ask a side question in a new side chat"),
+                description: sideChatDisabledReason ?? gt`Ask a side question in a new side chat`,
               },
               {
                 id: "slash:btw",
                 type: "slash-command",
                 command: "btw",
                 label: "/btw",
-                description: sideChatDisabledReason ?? gt("Same as /side"),
+                description: sideChatDisabledReason ?? gt`Same as /side`,
               },
             ] as const)
           : []),
@@ -294,7 +305,7 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "clear",
                 label: "/clear",
-                description: gt("Start a fresh session; earlier messages stay visible"),
+                description: gt`Start a fresh session; earlier messages stay visible`,
               },
             ] as const)
           : []),
@@ -305,14 +316,14 @@ export function useComposerMenuItems({
       );
       const providerSlashCommandItems = getProviderSlashCommandsForSlashMenu(
         selectedProviderSlashCommands,
-        slashMenuSkills,
+        selectedProviderSkills,
       ).map((command) => ({
         id: `provider-slash-command:${selectedProvider}:${command.name}`,
         type: "provider-slash-command" as const,
         provider: selectedProvider,
         command,
         label: `/${command.name}`,
-        description: command.description ?? command.input?.hint ?? gt("Run provider command"),
+        description: command.description ?? command.input?.hint ?? gt`Run provider command`,
       }));
       const query = composerTrigger.query.trim().toLowerCase();
       const skillItems = slashMenuSkills.map((skill) => ({
@@ -324,7 +335,7 @@ export function useComposerMenuItems({
         description:
           skill.shortDescription ??
           skill.description ??
-          (skill.scope ? gt("{scope} skill", { scope: skill.scope }) : ""),
+          (skill.scope ? gt`${{ scope: skill.scope }} skill` : ""),
       }));
       // Vetra Code's `/clear` replaces the provider's, which would clear a session T3 still treats as live.
       const visibleProviderSlashCommandItems = providerSlashCommandItems.filter(
@@ -348,7 +359,7 @@ export function useComposerMenuItems({
         description:
           skill.shortDescription ??
           skill.description ??
-          (skill.scope ? gt("{scope} skill", { scope: skill.scope }) : gt("Run provider skill")),
+          (skill.scope ? gt`${{ scope: skill.scope }} skill` : gt`Run provider skill`),
       }));
     }
     const ticketItems =
@@ -448,33 +459,31 @@ export function useComposerMenuItems({
         exactPullRequestLookup.isPending));
   const emptyState = (() => {
     if (composerTriggerKind === "skill") {
-      return gt("No skills found. Try / to browse provider commands.");
+      return gt`No skills found. Try / to browse provider commands.`;
     }
     if (composerTriggerKind === "pull-request") {
       // Bare `#` and digits never search tickets (see matchComposerTicketItems).
       const searchedTickets = supportsTickets && /\D/.test(composerTrigger?.query ?? "");
-      const noTickets = searchedTickets ? gt("No matching tickets. ") : "";
+      const noTickets = searchedTickets ? gt`No matching tickets. ` : "";
       if (pullRequestProjectId === null || pullRequestRepository === null) {
-        return `${noTickets}${gt("Pull requests are not available for this project.")}`;
+        return `${noTickets}${gt`Pull requests are not available for this project.`}`;
       }
       if (
         pullRequestLookup.error !== null ||
         pullRequestLookup.data?.errors.some((error) => error.projectId === pullRequestProjectId)
       ) {
-        return `${noTickets}${gt("Pull requests could not be read for this project.")}`;
+        return `${noTickets}${gt`Pull requests could not be read for this project.`}`;
       }
       if (searchedTickets) {
-        return gt("No ticket or pull request matches {query}.", {
-          query: composerTrigger?.query ?? "",
-        });
+        return gt`No ticket or pull request matches ${{ query: composerTrigger?.query ?? "" }}.`;
       }
       return composerTrigger?.query
-        ? gt("No pull request matches {query}.", { query: composerTrigger.query })
-        : gt("No pull requests found in this repository.");
+        ? gt`No pull request matches ${{ query: composerTrigger.query }}.`
+        : gt`No pull requests found in this repository.`;
     }
     return composerTriggerKind === "path"
-      ? gt("No matching files or folders.")
-      : gt("No matching command.");
+      ? gt`No matching files or folders.`
+      : gt`No matching command.`;
   })();
 
   return { items, isLoading, emptyState };

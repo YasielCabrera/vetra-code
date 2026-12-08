@@ -12,7 +12,7 @@ See [Install Vetra Code](./install.md#command-line) for how to build and run the
 | `vetra serve`                  | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                        |
 | `vetra app [path]`             | Open a directory as a project/thread in the running desktop app.                                                                    |
 | `vetra up`                     | Interactive setup for remote access (Vetra Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
-| `vetra connect`                | Manage Vetra Connect (`vetra connect`, `status`, `login`, `logout`, `link`, `unlink`).                                              |
+| `vetra connect`                | Manage Vetra Connect (`vetra connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).                  |
 | `vetra status`                 | Show how other devices can reach this host (`--json`).                                                                              |
 | `vetra pair`                   | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                       |
 
@@ -34,18 +34,18 @@ See [Install Vetra Code](./install.md#command-line) for how to build and run the
 
 ## Environments, auth, themes, and policy
 
-| Command             | Description                                                                                                                                               |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vetra environment` | Link or manage peer environments (`vetra environment link <addr> --pairing-code <code> --access <mode>`, `--from <file>`).                                |
-| `vetra auth`        | Manage pairing codes, sessions, and Vetra Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`). |
-| `vetra theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                       |
-| `vetra policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                 |
+| Command             | Description                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vetra environment` | Name this environment on every device (`vetra environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
+| `vetra auth`        | Manage pairing codes, sessions, and Vetra Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                |
+| `vetra theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                      |
+| `vetra policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                |
 
 ## Diagnostics and maintenance
 
 | Command               | Description                                                                                                |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `vetra doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`).                                       |
+| `vetra doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`); names a settings file it cannot read. |
 | `vetra browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser.   |
 | `vetra trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                             |
 | `vetra feedback`      | Send or inspect agent feedback reports (`list [--json]`, `--kind`, `--subject`, `--expected`, `--actual`). |

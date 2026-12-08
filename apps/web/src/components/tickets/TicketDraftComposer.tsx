@@ -47,7 +47,7 @@ import {
   composerSuggestionOptionId,
 } from "../chat/ComposerCommandMenu";
 import { ComposerControlIcon, ComposerSelectControl } from "../chat/ComposerControl";
-import { ComposerSurface } from "../chat/ComposerSurface";
+import { ComposerSurface, composerMainSurfaceClassName } from "../chat/ComposerSurface";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { TraitsPicker } from "../chat/TraitsPicker";
 import { useComposerTriggerState } from "../chat/useComposerTriggerState";
@@ -251,11 +251,11 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
     toastManager.add({
       type: "error",
       title: input.attachment
-        ? gt("Files can't be attached here")
-        : gt("Some pasted context was left out"),
+        ? gt`Files can't be attached here`
+        : gt`Some pasted context was left out`,
       description: input.attachment
-        ? gt("Ticket drafts can't include files. Add them on the ticket after it's created.")
-        : gt("Only threads, tickets, and review comments from this environment can be pasted."),
+        ? gt`Ticket drafts can't include files. Add them on the ticket after it's created.`
+        : gt`Only threads, tickets, and review comments from this environment can be pasted.`,
     });
   };
 
@@ -263,7 +263,7 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
     <ComposerHandleContext value={null}>
       <ComposerSurface.Shell>
         <ComposerSurface.Host>
-          <ComposerSurface.Main>
+          <div data-chat-composer-main-surface="true" className={composerMainSurfaceClassName()}>
             <div
               className="relative px-3 py-3 sm:px-4"
               onDragOver={(event) => {
@@ -283,8 +283,8 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
                 contextRecords={promptContextRecords}
                 skills={[]}
                 disabled={props.disabled}
-                ariaLabel={gt("What should the ticket cover?")}
-                placeholder={gt("Describe the ticket, @tag files or threads, #T-123 for tickets")}
+                ariaLabel={gt`What should the ticket cover?`}
+                placeholder={gt`Describe the ticket, @tag files or threads, #T-123 for tickets`}
                 className="min-h-24 max-h-60"
                 suggestionListId={listId}
                 activeSuggestionId={
@@ -386,8 +386,8 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
                     isLoading={trigger.kind === "path" && paths.isPending}
                     emptyStateText={
                       trigger.kind === "path"
-                        ? (paths.error ?? gt("No matching files or threads"))
-                        : gt("Type a ticket reference or title")
+                        ? (paths.error ?? gt`No matching files or threads`)
+                        : gt`Type a ticket reference or title`
                     }
                     activeItemId={activeItem?.id ?? null}
                     onHighlightedItemChange={setHighlightedId}
@@ -447,9 +447,9 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
                     if (project) props.onProjectChange(project.id);
                   }}
                 >
-                  <ComposerSelectControl aria-label={gt("Project")}>
+                  <ComposerSelectControl aria-label={gt`Project`}>
                     <ComposerControlIcon icon={FolderIcon} />
-                    <SelectValue placeholder={gt("Choose a project")} />
+                    <SelectValue placeholder={gt`Choose a project`} />
                   </ComposerSelectControl>
                   <SelectPopup>
                     {props.projects.map((project) => (
@@ -472,7 +472,7 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
                       if (next) props.onEnvironmentChange?.(next.environmentId);
                     }}
                   >
-                    <ComposerSelectControl size="xs" aria-label={gt("Run on")}>
+                    <ComposerSelectControl size="xs" aria-label={gt`Run on`}>
                       <SelectValue />
                     </ComposerSelectControl>
                     <SelectPopup>
@@ -494,7 +494,7 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
                         kind={resolveEnvironmentMachineKind(environment?.serverConfig ?? null)}
                         className="size-3"
                       />
-                      {environment?.label ?? gt("Source environment")}
+                      {environment?.label ?? gt`Source environment`}
                     </TooltipTrigger>
                     <TooltipPopup>
                       <T>Captured context belongs to this environment.</T>
@@ -503,7 +503,7 @@ export function TicketDraftComposer(props: TicketDraftComposerProps) {
                 )}
               </div>
             </div>
-          </ComposerSurface.Main>
+          </div>
         </ComposerSurface.Host>
       </ComposerSurface.Shell>
     </ComposerHandleContext>

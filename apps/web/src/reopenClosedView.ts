@@ -13,7 +13,7 @@ export interface ReopenOwnerState {
   environmentKnown: boolean;
   catalogReady: boolean;
   ownerExists: boolean;
-  /** False only for a side chat tab whose thread is gone from the shell. */
+  /** False only for a side chat tab whose thread is gone, or a workflow run gone from its list. */
   sideChatExists: boolean;
   shellLive: boolean;
   panel: ThreadRightPanelState;
@@ -118,6 +118,7 @@ export async function reopenClosedView(
     (surface.kind === "files" || (surface.kind === "file" && !surface.attachment))
   )
     return false;
+  if (surface.kind === "workflow-run") return false;
   if (surface.kind === "preview" && surface.resourceId !== null) return false;
   panels.restoreSurface(ref, surface);
   return true;

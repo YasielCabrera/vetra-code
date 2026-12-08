@@ -1,4 +1,5 @@
 import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts";
+import { PRODUCT_CLI_NAME } from "@t3tools/shared/productIdentity";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -86,6 +87,10 @@ export const MAX_REPORTS_PER_TURN = 3;
 // Reports from no turn, such as `vetra feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
+// One machine sends a problem (a subject and the failed call it follows) once in this long, so a
+// day's reports of a problem count machines. Repeats are kept here and not sent.
+export const REPEAT_REPORT_WINDOW_HOURS = 24;
+
 export class FeedbackLimitError extends Schema.TaggedError<FeedbackLimitError>()(
   "FeedbackLimitError",
   { scope: Schema.Literals(["turn", "hour", "cards"]) },
@@ -125,8 +130,8 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 /** The MCP client label `vetra feedback` signs in with, so its reports count as `cli`. */
 export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
 
-/** Listed `vetra` command paths a report may name. A CLI test keeps this in step with binCli. */
-export const VETRA_CLI_COMMANDS: ReadonlyArray<string> = [
+/** Listed `vetra` command paths a report may name. */
+const VETRA_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3",
   "t3 help",
   "t3 serve",
@@ -148,6 +153,7 @@ export const VETRA_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 auth session list",
   "t3 auth session revoke",
   "t3 environment",
+  "t3 environment name",
   "t3 environment link",
   "t3 environment list",
   "t3 environment unlink",
@@ -206,15 +212,15 @@ export const VETRA_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 connect login",
   "t3 connect logout",
   "t3 connect publish",
+  "t3 connect request",
+  "t3 connect request status",
+  "t3 connect request cancel",
   "t3 connect status",
   "t3 connect unlink",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;
 export type FeedbackReport = typeof FeedbackReport.Type;
-
-export const FEEDBACK_SUBJECT_MESSAGE =
-  "Set subject to the exact Vetra Code tool name, the t3 command, or `general`.";
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `vetra-code-direct` for Vetra Code tools it keeps out of Code Mode.
@@ -232,9 +238,17 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
     .toSorted((a, b) => b.length - a.length)[0];
 };
 
-/** The stored subject, or undefined when the value names no Vetra Code tool, `vetra` command, or `general`. */
+/**
+ * The stored subject: a Vetra Code tool, a `vetra` command, or `general` for anything else. An agent names
+ * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
+ * would send its free text.
+ */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
-  if (subject === "general" || VETRA_CLI_COMMANDS.includes(subject)) return subject;
-  return resolveT3ToolName(subject, toolNames);
+  // The list keeps upstream's `t3` spelling so syncs merge cleanly; this CLI is PRODUCT_CLI_NAME.
+  const [cli, ...path] = subject.split(" ");
+  if (cli === PRODUCT_CLI_NAME && VETRA_CLI_COMMANDS.includes(["t3", ...path].join(" "))) {
+    return subject;
+  }
+  return resolveT3ToolName(subject, toolNames) ?? "general";
 };

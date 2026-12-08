@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import {
   isSelectionRectVisible,
   observeSelectionActions,
-  resolveSelectionActionPosition,
-  type SelectionActionPoint,
+  resolveSelectionToolbarMaxWidth,
+  resolveSelectionToolbarPosition,
 } from "~/lib/selectionActions";
 import { Button } from "./ui/button";
 
@@ -38,25 +38,36 @@ export function SelectionActionToolbar<Captured extends { readonly range: Range 
 }) {
   const [selection, setSelection] = useState<{
     captured: Captured;
-    position: SelectionActionPoint;
+    placement: Pick<
+      Parameters<typeof resolveSelectionToolbarPosition>[0],
+      "bounds" | "selection" | "anchorLeft"
+    >;
   } | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<ReturnType<typeof observeSelectionActions> | null>(null);
 
-  // oxlint-disable-next-line t3code/react-effect-budget -- measures the floating toolbar and keeps it within the viewport
+  // oxlint-disable-next-line t3code/react-effect-budget -- measures the floating toolbar and places it beside the selection before paint
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
     if (!toolbar || !selection) return;
-    const rect = toolbar.getBoundingClientRect();
-    toolbar.style.left = `${Math.max(8, Math.min(selection.position.x, window.innerWidth - rect.width - 8))}px`;
-    toolbar.style.top = `${Math.max(8, Math.min(selection.position.y, window.innerHeight - rect.height - 8))}px`;
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    // Set before measuring: a narrow viewport wraps the actions, which changes the height.
+    toolbar.style.left = "0px";
+    toolbar.style.maxWidth = `${resolveSelectionToolbarMaxWidth({ bounds: selection.placement.bounds, viewport })}px`;
+    const position = resolveSelectionToolbarPosition({
+      ...selection.placement,
+      size: { width: toolbar.offsetWidth, height: toolbar.offsetHeight },
+      viewport,
+    });
+    toolbar.style.left = `${position.x}px`;
+    toolbar.style.top = `${position.y}px`;
   }, [selection]);
 
   // oxlint-disable-next-line t3code/react-effect-budget -- observes document selection and keyboard events while the viewport is mounted
   useEffect(() => {
     if (!viewport) return;
     const clear = () => setSelection(null);
-    const update = (pointer: SelectionActionPoint | null) => {
+    const update = () => {
       const captured = capture(window.getSelection(), viewport);
       if (!captured) {
         clear();
@@ -114,24 +125,9 @@ export function SelectionActionToolbar<Captured extends { readonly range: Range 
         clear();
         return;
       }
-      const rects = captured.range.getClientRects();
-      const pointerOnText =
-        pointer !== null &&
-        Array.from(rects).some(
-          (line) =>
-            pointer.x >= line.left - 8 &&
-            pointer.x <= line.right + 8 &&
-            pointer.y >= line.top - 8 &&
-            pointer.y <= line.bottom + 8,
-        );
       setSelection({
         captured,
-        position: resolveSelectionActionPosition({
-          bounds: viewportRect,
-          selectionRect: rects.item(rects.length - 1) ?? rect,
-          pointer: pointerOnText ? pointer : null,
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-        }),
+        placement: { bounds: viewportRect, selection: rect, anchorLeft: rect.left },
       });
     };
     const observer = observeSelectionActions({
@@ -181,8 +177,7 @@ export function SelectionActionToolbar<Captured extends { readonly range: Range 
   return createPortal(
     <div
       ref={toolbarRef}
-      className="fixed z-50 flex max-w-[calc(100vw-1rem)] gap-1"
-      style={{ left: selection.position.x, top: selection.position.y }}
+      className="fixed z-50 flex flex-wrap gap-1"
       onPointerDown={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         event.stopPropagation();

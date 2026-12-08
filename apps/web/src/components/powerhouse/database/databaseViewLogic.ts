@@ -72,7 +72,7 @@ export function formatPowerhouseDatabaseTargetStatus(
   const written = Number.isNaN(date.valueOf())
     ? target.snapshotWrittenAtUtcIso
     : new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
-  return m(msg("Snapshot · written {written}", { written }));
+  return m(msg`Snapshot · written ${{ written }}`);
 }
 
 const capChatContext = (text: string, kind: "schema" | "result") =>

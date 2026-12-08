@@ -80,9 +80,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       thrownErrorMessage(cause, m) ?? m(msg("Could not update Vetra Connect access."));
     const traceId = findErrorTraceId(cause);
     console.error("[vetra-connect] Could not update Vetra Connect", { message, traceId, cause });
-    setOperationError(
-      traceId ? m(msg("{message} Trace ID: {traceId}", { message, traceId })) : message,
-    );
+    setOperationError(traceId ? m(msg`${{ message }} Trace ID: ${{ traceId }}`) : message);
     toastManager.add(
       stackedThreadToast({
         type: "error",

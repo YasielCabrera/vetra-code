@@ -36,7 +36,7 @@ const MAX_WAIT_TIMEOUT_MS = 45_000;
 type Scope = McpInvocationContext.McpInvocationScope;
 
 /**
- * Runs T3 MCP tools in a linked environment for an agent here. The tool's own
+ * Runs Vetra Code MCP tools in a linked environment for an agent here. The tool's own
  * declaration checks the agent here first; the linked environment then holds
  * the call to the link's access, narrowed to the agent's modes, which every
  * forwarded call carries.
@@ -98,13 +98,11 @@ export const remoteTarget = (scope: Scope, environmentId: EnvironmentId | undefi
 // Older peers reject beforePosition during parameter validation.
 const BEFORE_POSITION_REFUSAL =
   /^Invalid parameters for tool 't3_thread_read': Unknown arguments? (?:"[^"]+", )*"beforePosition"(?:, "[^"]+")*\. Accepted arguments: /;
-export const refusesBeforePosition = (failure: {
-  readonly code: string;
-  readonly message: string;
-}) => failure.code === "invalid_request" && BEFORE_POSITION_REFUSAL.test(failure.message);
+const refusesBeforePosition = (failure: { readonly code: string; readonly message: string }) =>
+  failure.code === "invalid_request" && BEFORE_POSITION_REFUSAL.test(failure.message);
 
 /** A newest-page read, retried as the peer always served it when the peer refuses the cursor. */
-export const readNewestOrRetry = Effect.fn("PeerForwarding.readNewestOrRetry")(function* <A>(
+const readNewestOrRetry = Effect.fn("PeerForwarding.readNewestOrRetry")(function* <A>(
   read: (args: unknown) => Effect.Effect<A, OrchestratorMcpFailure>,
   newest: unknown,
   params: unknown,

@@ -4,8 +4,52 @@
   "rules": { "types": "off", "nsTypes": "off" },
   // These executables are supplied by the OS or installed separately from npm.
   "ignoreBinaries": ["eas", "file", "mkfifo", "pkill", "pkg-config", "plutil", "sips"],
-  // Kept for a future Vetra release workflow. Upstream's release.yml, which ran it, is deleted in this fork.
-  "ignoreFiles": ["scripts/build-cli-archive.ts", "scripts/smoke-cli-archive.ts"],
+  // Kept for a future Vetra release workflow. Upstream's release.yml, which ran them, is deleted in this fork.
+  "ignoreFiles": [
+    "scripts/build-cli-archive.ts",
+    "scripts/generate-release-notes.ts",
+    "scripts/smoke-cli-archive.ts",
+  ],
+  // Upstream's mobile clients, which this fork does not ship, import these exports;
+  // isCiEnvironment is upstream's telemetry default, which this fork keeps off.
+  "ignoreIssues": {
+    "packages/client-runtime/src/connection/outdatedHostUpdate.ts": ["exports"],
+    "packages/client-runtime/src/connection/routes.ts": ["exports"],
+    "packages/client-runtime/src/errors/translatable.ts": ["exports"],
+    "packages/client-runtime/src/operations/projects.ts": ["exports"],
+    "packages/client-runtime/src/operations/threadTitle.ts": ["exports"],
+    "packages/client-runtime/src/platform/index.ts": ["exports"],
+    "packages/client-runtime/src/pullRequestList.ts": ["exports"],
+    "packages/client-runtime/src/relay/managedRelay.ts": ["exports"],
+    "packages/client-runtime/src/reviewGuideTour.ts": ["exports"],
+    "packages/client-runtime/src/sideThread.ts": ["exports"],
+    "packages/client-runtime/src/sourceControlClients.ts": ["exports"],
+    "packages/client-runtime/src/state/checkpointDiff.ts": ["exports"],
+    "packages/client-runtime/src/state/gitActions.ts": ["exports"],
+    "packages/client-runtime/src/state/homeProjectScopes.ts": ["exports"],
+    "packages/client-runtime/src/state/pullRequests.ts": ["exports"],
+    "packages/client-runtime/src/state/shellPullRequests.ts": ["exports"],
+    "packages/client-runtime/src/state/threadListV2.ts": ["exports"],
+    "packages/client-runtime/src/state/threadOrder.ts": ["exports"],
+    "packages/client-runtime/src/state/threadOrderHold.ts": ["exports"],
+    "packages/client-runtime/src/state/threadOutbox.ts": ["exports"],
+    "packages/client-runtime/src/state/threadProviderInstance.ts": ["exports"],
+    "packages/client-runtime/src/state/threadRepositories.ts": ["exports"],
+    "packages/client-runtime/src/state/threadSelection.ts": ["exports"],
+    "packages/client-runtime/src/state/threadSubagents.ts": ["exports"],
+    "packages/client-runtime/src/state/threadUndo.ts": ["exports"],
+    "packages/client-runtime/src/state/usageProgress.ts": ["exports"],
+    "packages/client-runtime/src/state/workspace.ts": ["exports"],
+    "packages/client-runtime/src/threadPullRequests.ts": ["exports"],
+    "packages/client-runtime/src/userMessage.ts": ["exports"],
+    "packages/client-runtime/src/workflows.ts": ["exports"],
+    "packages/shared/src/composerContextReferences.ts": ["exports"],
+    "packages/shared/src/markdownScriptPunctuationAutolinks.ts": ["exports"],
+    "packages/shared/src/markdownWindowsPaths.ts": ["exports"],
+    "packages/shared/src/otelEnvironment.ts": ["exports"],
+    "packages/shared/src/reviewCommentFormat.ts": ["exports"],
+    "packages/shared/src/textDirection.ts": ["exports"],
+  },
   "workspaces": {
     ".": {
       // Keep vendored reference repositories outside the root project.
@@ -45,16 +89,13 @@
       ],
       "ignoreDependencies": ["esbuild"],
       // The `t3` npm package's files: copied into the package, never imported.
-      // knip-schemas.test.ts writes a throwaway project to .knip-test-*, which a
-      // knip run beside it in check:changed must not report.
-      "ignore": ["npm-launcher/**", ".knip-test-*/**"],
+      "ignore": ["npm-launcher/**"],
     },
     "apps/server": {
       // Vite+ pack entries and the launcher used by installed background services.
       "entry": [
         "src/bin.ts!",
         "src/claude-history-worker.ts!",
-        "src/process-launcher.ts!",
         "scripts/cli.ts",
         "scripts/fetch-expo-schema.ts",
         "scripts/probe-claude-fork-local-rollback-replay.ts",
@@ -74,6 +115,8 @@
         "@effect/platform-node-shared",
         "@t3tools/web",
         "ffi-rs",
+        "koffi",
+        "speech-rule-engine",
         "transcribe-cpp",
       ],
     },

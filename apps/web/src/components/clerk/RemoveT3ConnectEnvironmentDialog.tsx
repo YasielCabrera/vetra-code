@@ -51,7 +51,7 @@ export function RemoveT3ConnectEnvironmentDialog({
       <T>Vetra Connect settings</T>
     </InlineButton>
   ) : (
-    gt("Vetra Connect settings")
+    gt`Vetra Connect settings`
   );
 
   return (
@@ -79,7 +79,7 @@ export function RemoveT3ConnectEnvironmentDialog({
                   <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your Vetra Connect account.")
+                gt`It's no longer on your Vetra Connect account.`
               ) : (
                 <T>
                   This doesn't change your Vetra Connect account. To deregister it there, use{" "}

@@ -1,5 +1,6 @@
 import { AuthMcpClientAccess } from "@t3tools/contracts";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
+import { msg, type Msg, T, useMessages } from "gt-react";
 import { EyeIcon, type LucideIcon, TicketIcon, WrenchIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -10,20 +11,22 @@ import { RadioGroup } from "../ui/radio-group";
 export type McpToolsChoice = "all" | "tickets";
 
 interface ChoiceConfig {
-  readonly label: string;
+  readonly label: string | Msg;
   readonly description: string;
   readonly icon: LucideIcon;
 }
 
 const toolsConfig: Record<McpToolsChoice, ChoiceConfig> = {
   all: {
-    label: "All tools",
-    description: "Threads, worktrees, pull requests, projects and tickets.",
+    label: msg("All tools"),
+    description: msg("Threads, worktrees, pull requests, projects and tickets."),
     icon: WrenchIcon,
   },
   tickets: {
-    label: "Tickets only",
-    description: "Tickets and their plans, plus listing projects. Cannot see or start threads.",
+    label: msg("Tickets only"),
+    description: msg(
+      "Tickets and their plans, plus listing projects. Cannot see or start threads.",
+    ),
     icon: TicketIcon,
   },
 };
@@ -31,11 +34,11 @@ const toolsConfig: Record<McpToolsChoice, ChoiceConfig> = {
 function accessConfig(tools: McpToolsChoice): Record<AuthMcpClientAccess, ChoiceConfig> {
   return {
     "read-only": {
-      label: "Read only",
+      label: msg("Read only"),
       description:
         tools === "tickets"
-          ? "Read projects and tickets. Cannot create or change anything."
-          : "Read projects and threads. Cannot start, message or change anything.",
+          ? msg("Read projects and tickets. Cannot create or change anything.")
+          : msg("Read projects and threads. Cannot start, message or change anything."),
       icon: EyeIcon,
     },
     ...runtimeModeConfig,
@@ -63,7 +66,7 @@ export function McpClientGrantFields({
     <>
       <div className="space-y-2">
         <span id={`${id}-access`} className="text-sm font-medium">
-          What it may do
+          <T>What it may do</T>
         </span>
         <RadioGroup
           aria-labelledby={`${id}-access`}
@@ -81,15 +84,20 @@ export function McpClientGrantFields({
           ))}
         </RadioGroup>
         <p className="text-xs text-muted-foreground">
-          {tools === "tickets"
-            ? "Beyond read only, it can create and edit tickets and their plans."
-            : "Beyond read only, it can start, message and stop threads, and none of them can run with more than the mode you pick."}
+          {tools === "tickets" ? (
+            <T>Beyond read only, it can create and edit tickets and their plans.</T>
+          ) : (
+            <T>
+              Beyond read only, it can start, message and stop threads, and none of them can run
+              with more than the mode you pick.
+            </T>
+          )}
         </p>
       </div>
 
       <div className="space-y-2">
         <span id={`${id}-tools`} className="text-sm font-medium">
-          Tools
+          <T>Tools</T>
         </span>
         <RadioGroup
           aria-labelledby={`${id}-tools`}
@@ -122,6 +130,7 @@ function ChoiceOption({
   readonly selected: boolean;
   readonly disabledReason?: string | undefined;
 }) {
+  const m = useMessages();
   return (
     <RadioPrimitive.Root
       value={value}
@@ -142,8 +151,10 @@ function ChoiceOption({
         )}
       />
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">{label}</span>
-        <span className="block text-xs text-muted-foreground">{disabledReason ?? description}</span>
+        <span className="block text-sm font-medium text-foreground">{m(label)}</span>
+        <span className="block text-xs text-muted-foreground">
+          {disabledReason ?? m(description)}
+        </span>
       </span>
     </RadioPrimitive.Root>
   );

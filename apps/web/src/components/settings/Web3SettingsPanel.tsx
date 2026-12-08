@@ -1,13 +1,7 @@
-/**
- * Settings > Web3.
- *
- * Configures the preview wallet: a throwaway EIP-1193 signer injected into the
- * browser preview so dapp flows (connect, sign, send, chain switch) can be
- * exercised by a person or driven by an agent through the `preview_wallet_*`
- * MCP tools.
- */
+// The preview wallet is a throwaway EIP-1193 signer injected into the browser preview, so people
+// and agents (through the `preview_wallet_*` MCP tools) can exercise dapp flows.
 import { useAtomValue } from "@effect/atom-react";
-import { useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { DEFAULT_SERVER_SETTINGS, type EnvironmentId } from "@t3tools/contracts";
 import {
   DEFAULT_WEB3_NETWORKS,
@@ -30,8 +24,9 @@ import {
   Trash2Icon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import { ensureLocalApi } from "../../localApi";
 import { useEnvironment } from "../../state/environments";
@@ -78,38 +73,43 @@ import {
 
 const DEFAULTS = DEFAULT_SERVER_SETTINGS.web3Wallet;
 
-function TestWalletWarning({ environmentLabel }: { readonly environmentLabel: string }) {
+function TestWalletWarning({ environmentLabel }: { readonly environmentLabel: string | null }) {
   return (
     <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-warning-foreground">
       <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <p>
-        This is a <strong>test wallet</strong>. Its keys sit unencrypted on {environmentLabel},
-        every preview tab there signs with them, and agents can use, create, or delete wallets
-        without notice. Never import a mnemonic or private key that holds real funds.
+        {environmentLabel === null ? (
+          <T>
+            This is a <strong>test wallet</strong>. Its keys sit unencrypted on this environment,
+            every preview tab there signs with them, and agents can use, create, or delete wallets
+            without notice. Never import a mnemonic or private key that holds real funds.
+          </T>
+        ) : (
+          <T>
+            This is a <strong>test wallet</strong>. Its keys sit unencrypted on{" "}
+            <Var>{environmentLabel}</Var>, every preview tab there signs with them, and agents can
+            use, create, or delete wallets without notice. Never import a mnemonic or private key
+            that holds real funds.
+          </T>
+        )}
       </p>
     </div>
   );
 }
 
 function CopyableAddress({ address }: { readonly address: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1_500);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const gt = useGT();
+  const { copyToClipboard, isCopied } = useCopyToClipboard({ timeout: 1_500 });
 
   return (
     <Button
       variant="ghost"
       size="compact"
-      onClick={() => {
-        void navigator.clipboard.writeText(address).then(() => setCopied(true));
-      }}
-      aria-label={`Copy ${address}`}
+      onClick={() => copyToClipboard(address, undefined)}
+      aria-label={gt`Copy ${{ label: address }}`}
     >
       <span className="font-mono">{shortenAddress(address)}</span>
-      {copied ? (
+      {isCopied ? (
         <CheckIcon className="size-3" aria-hidden />
       ) : (
         <CopyIcon className="size-3" aria-hidden />
@@ -131,27 +131,37 @@ function CustomNetworkDialog({
   readonly onOpenChange: (open: boolean) => void;
   readonly onSubmit: (network: Web3CustomNetwork) => void;
 }) {
-  const [name, setName] = useState("");
-  const [chainId, setChainId] = useState("");
-  const [rpcUrl, setRpcUrl] = useState("");
-  const [currencySymbol, setCurrencySymbol] = useState("ETH");
-  const [error, setError] = useState<string | null>(null);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup>
+        <CustomNetworkDialogBody
+          editing={editing}
+          customNetworks={customNetworks}
+          onOpenChange={onOpenChange}
+          onSubmit={onSubmit}
+        />
+      </DialogPopup>
+    </Dialog>
+  );
+}
 
-  useEffect(() => {
-    if (!open) return;
-    if (editing) {
-      setName(editing.name);
-      setChainId(String(editing.chainId));
-      setRpcUrl(editing.rpcUrl);
-      setCurrencySymbol(editing.nativeCurrency.symbol);
-    } else {
-      setName("");
-      setChainId("");
-      setRpcUrl("");
-      setCurrencySymbol("ETH");
-    }
-    setError(null);
-  }, [editing, open]);
+/** Mounted each time the dialog opens, so the form starts from the network being edited. */
+function CustomNetworkDialogBody({
+  editing,
+  customNetworks,
+  onOpenChange,
+  onSubmit,
+}: {
+  readonly editing: Web3CustomNetwork | null;
+  readonly customNetworks: readonly Web3CustomNetwork[];
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onSubmit: (network: Web3CustomNetwork) => void;
+}) {
+  const [name, setName] = useState(editing?.name ?? "");
+  const [chainId, setChainId] = useState(editing ? String(editing.chainId) : "");
+  const [rpcUrl, setRpcUrl] = useState(editing?.rpcUrl ?? "");
+  const [currencySymbol, setCurrencySymbol] = useState(editing?.nativeCurrency.symbol ?? "ETH");
+  const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
     const parsed = parseCustomNetworkDraft(
@@ -168,79 +178,90 @@ function CustomNetworkDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit custom network" : "Add custom network"}</DialogTitle>
-          <DialogDescription>
-            {editing
-              ? "Update the name, RPC URL, chain ID, or currency for this network."
-              : "Use this for a local node or any chain that is not in the built-in list."}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogPanel>
-          <form
-            id="web3-custom-network-form"
-            className="flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit();
-            }}
-          >
-            <div className="flex w-full flex-col gap-1.5">
-              <Label htmlFor="web3-custom-network-name">Network name</Label>
-              <Input
-                id="web3-custom-network-name"
-                value={name}
-                placeholder="Anvil"
-                autoComplete="off"
-                onChange={(event) => setName(event.target.value)}
-              />
-            </div>
-            <div className="flex w-full flex-col gap-1.5">
-              <Label htmlFor="web3-custom-network-rpc">RPC URL</Label>
-              <Input
-                id="web3-custom-network-rpc"
-                value={rpcUrl}
-                placeholder="http://127.0.0.1:8545"
-                autoComplete="off"
-                onChange={(event) => setRpcUrl(event.target.value)}
-              />
-            </div>
-            <div className="flex w-full flex-col gap-1.5">
-              <Label htmlFor="web3-custom-network-chain-id">Chain ID</Label>
-              <Input
-                id="web3-custom-network-chain-id"
-                value={chainId}
-                inputMode="numeric"
-                placeholder="31337"
-                autoComplete="off"
-                onChange={(event) => setChainId(event.target.value)}
-              />
-            </div>
-            <div className="flex w-full flex-col gap-1.5">
-              <Label htmlFor="web3-custom-network-symbol">Currency symbol</Label>
-              <Input
-                id="web3-custom-network-symbol"
-                value={currencySymbol}
-                placeholder="ETH"
-                autoComplete="off"
-                onChange={(event) => setCurrencySymbol(event.target.value)}
-              />
-            </div>
-            {error ? <p className="text-xs text-destructive">{error}</p> : null}
-          </form>
-        </DialogPanel>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="web3-custom-network-form">
-            {editing ? "Save" : "Add network"}
-          </Button>
-        </DialogFooter>
-      </DialogPopup>
-    </Dialog>
+    <>
+      <DialogHeader>
+        <DialogTitle>
+          {editing ? <T>Edit custom network</T> : <T>Add custom network</T>}
+        </DialogTitle>
+        <DialogDescription>
+          {editing ? (
+            <T>Update the name, RPC URL, chain ID, or currency for this network.</T>
+          ) : (
+            <T>Use this for a local node or any chain that is not in the built-in list.</T>
+          )}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogPanel>
+        <form
+          id="web3-custom-network-form"
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <div className="flex w-full flex-col gap-1.5">
+            <Label htmlFor="web3-custom-network-name">
+              <T>Network name</T>
+            </Label>
+            <Input
+              id="web3-custom-network-name"
+              value={name}
+              // oxlint-disable-next-line t3code/no-untranslated-copy -- Anvil is Foundry's local node, a product name
+              placeholder="Anvil"
+              autoComplete="off"
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+          <div className="flex w-full flex-col gap-1.5">
+            <Label htmlFor="web3-custom-network-rpc">
+              <T>RPC URL</T>
+            </Label>
+            <Input
+              id="web3-custom-network-rpc"
+              value={rpcUrl}
+              placeholder="http://127.0.0.1:8545"
+              autoComplete="off"
+              onChange={(event) => setRpcUrl(event.target.value)}
+            />
+          </div>
+          <div className="flex w-full flex-col gap-1.5">
+            <Label htmlFor="web3-custom-network-chain-id">
+              <T>Chain ID</T>
+            </Label>
+            <Input
+              id="web3-custom-network-chain-id"
+              value={chainId}
+              inputMode="numeric"
+              placeholder="31337"
+              autoComplete="off"
+              onChange={(event) => setChainId(event.target.value)}
+            />
+          </div>
+          <div className="flex w-full flex-col gap-1.5">
+            <Label htmlFor="web3-custom-network-symbol">
+              <T>Currency symbol</T>
+            </Label>
+            <Input
+              id="web3-custom-network-symbol"
+              value={currencySymbol}
+              placeholder="ETH"
+              autoComplete="off"
+              onChange={(event) => setCurrencySymbol(event.target.value)}
+            />
+          </div>
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        </form>
+      </DialogPanel>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+          <T>Cancel</T>
+        </Button>
+        <Button type="submit" form="web3-custom-network-form">
+          {editing ? <T>Save</T> : <T>Add network</T>}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -251,7 +272,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
   const wallet = useEnvironmentSettings(environmentId, (settings) => settings.web3Wallet);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
   const status = usePreviewWalletStatus(environmentId);
-  const environmentLabel = useEnvironment(environmentId)?.label ?? "this environment";
+  const environmentLabel = useEnvironment(environmentId)?.label ?? null;
   const canConfigure = useAtomValue(
     previewWalletEnvironment.configure.permissionAtom(environmentId),
   );
@@ -259,162 +280,125 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
   const [networkDialog, setNetworkDialog] = useState<Web3CustomNetwork | "add" | null>(null);
   const accountsDisabled = !canConfigure || !wallet.enabled;
 
-  const runWalletConfigure = useCallback(
-    async (input: Web3WalletAccountConfigureInput, failedTitle: string) => {
-      const failure = previewWalletFailureMessage(await configure({ environmentId, input }));
-      if (failure !== null) {
-        toastManager.add({ type: "error", title: failedTitle, description: failure });
-      }
-    },
-    [configure, environmentId],
-  );
+  const runWalletConfigure = async (
+    input: Web3WalletAccountConfigureInput,
+    failedTitle: string,
+  ) => {
+    const failure = previewWalletFailureMessage(await configure({ environmentId, input }));
+    if (failure !== null) {
+      toastManager.add({ type: "error", title: failedTitle, description: failure });
+    }
+  };
 
-  const generateAccount = useCallback(async () => {
-    await runWalletConfigure({ generateAccount: true }, "Could not add an account");
-  }, [runWalletConfigure]);
+  const generateAccount = () =>
+    runWalletConfigure({ generateAccount: true }, gt`Could not add an account`);
 
-  const clearOrigins = useCallback(async () => {
-    await runWalletConfigure({ clearConnectedOrigins: true }, "Could not forget connected sites");
-  }, [runWalletConfigure]);
+  const clearOrigins = () =>
+    runWalletConfigure({ clearConnectedOrigins: true }, gt`Could not forget connected sites`);
 
-  const selectAccount = useCallback(
-    async (address: string) => {
-      await runWalletConfigure({ selectedAddress: address }, "Could not switch the active account");
-    },
-    [runWalletConfigure],
-  );
+  const selectAccount = (address: string) =>
+    runWalletConfigure({ selectedAddress: address }, gt`Could not switch the active account`);
 
-  const renameAccount = useCallback(
-    async (address: string, nextLabel: string) => {
-      await runWalletConfigure(
-        { accountLabel: { address, label: nextLabel } },
-        "Could not rename the account",
-      );
-    },
-    [runWalletConfigure],
-  );
+  const renameAccount = (address: string, nextLabel: string) =>
+    runWalletConfigure(
+      { accountLabel: { address, label: nextLabel } },
+      gt`Could not rename the account`,
+    );
 
-  const removeAccount = useCallback(
-    async (account: Web3Account) => {
-      const confirmed = await ensureLocalApi().dialogs.confirm(
-        removeAccountConfirmationMessage(account),
-        { variant: "destructive" },
-      );
-      if (!confirmed) return;
-      await runWalletConfigure({ removeAccount: account.address }, "Could not remove the account");
-    },
-    [runWalletConfigure],
-  );
+  const removeAccount = async (account: Web3Account) => {
+    const confirmed = await ensureLocalApi().dialogs.confirm(
+      removeAccountConfirmationMessage(account),
+      { variant: "destructive" },
+    );
+    if (!confirmed) return;
+    await runWalletConfigure({ removeAccount: account.address }, gt`Could not remove the account`);
+  };
 
-  const toggleBuiltInNetwork = useCallback(
-    (chainId: number, enabled: boolean) => {
-      const disabledBuiltInChainIds = setBuiltInNetworkEnabled({
-        chainId,
-        enabled,
-        disabledBuiltInChainIds: wallet.disabledBuiltInChainIds,
-      });
-      updateSettings({
-        web3Wallet: enabled
-          ? { disabledBuiltInChainIds }
-          : {
+  const toggleBuiltInNetwork = (chainId: number, enabled: boolean) => {
+    const disabledBuiltInChainIds = setBuiltInNetworkEnabled({
+      chainId,
+      enabled,
+      disabledBuiltInChainIds: wallet.disabledBuiltInChainIds,
+    });
+    updateSettings({
+      web3Wallet: enabled
+        ? { disabledBuiltInChainIds }
+        : {
+            disabledBuiltInChainIds,
+            ...nextChainSelectionAfterCatalogChange({
+              chainId: wallet.chainId,
+              rpcUrl: wallet.rpcUrl,
+              removedOrDisabledChainId: chainId,
               disabledBuiltInChainIds,
-              ...nextChainSelectionAfterCatalogChange({
-                chainId: wallet.chainId,
-                rpcUrl: wallet.rpcUrl,
-                removedOrDisabledChainId: chainId,
-                disabledBuiltInChainIds,
-                customNetworks: wallet.customNetworks,
-              }),
-            },
-      });
-    },
-    [
-      updateSettings,
-      wallet.chainId,
-      wallet.customNetworks,
-      wallet.disabledBuiltInChainIds,
-      wallet.rpcUrl,
-    ],
-  );
+              customNetworks: wallet.customNetworks,
+            }),
+          },
+    });
+  };
 
-  const addCustomNetwork = useCallback(
-    (network: Web3CustomNetwork) => {
-      updateSettings({
-        web3Wallet: {
-          customNetworks: [...wallet.customNetworks, network],
-          chainId: network.chainId,
-          rpcUrl: network.rpcUrl,
-        },
-      });
-    },
-    [updateSettings, wallet.customNetworks],
-  );
+  const addCustomNetwork = (network: Web3CustomNetwork) => {
+    updateSettings({
+      web3Wallet: {
+        customNetworks: [...wallet.customNetworks, network],
+        chainId: network.chainId,
+        rpcUrl: network.rpcUrl,
+      },
+    });
+  };
 
-  const editCustomNetwork = useCallback(
-    (previous: Web3CustomNetwork, next: Web3CustomNetwork) => {
-      updateSettings({
-        web3Wallet: {
-          customNetworks: replaceCustomNetwork(wallet.customNetworks, previous.chainId, next),
-          ...nextChainSelectionAfterCustomNetworkEdit({
-            chainId: wallet.chainId,
-            rpcUrl: wallet.rpcUrl,
-            previousChainId: previous.chainId,
-            next,
-          }),
-        },
-      });
-    },
-    [updateSettings, wallet.chainId, wallet.customNetworks, wallet.rpcUrl],
-  );
+  const editCustomNetwork = (previous: Web3CustomNetwork, next: Web3CustomNetwork) => {
+    updateSettings({
+      web3Wallet: {
+        customNetworks: replaceCustomNetwork(wallet.customNetworks, previous.chainId, next),
+        ...nextChainSelectionAfterCustomNetworkEdit({
+          chainId: wallet.chainId,
+          rpcUrl: wallet.rpcUrl,
+          previousChainId: previous.chainId,
+          next,
+        }),
+      },
+    });
+  };
 
-  const removeCustomNetwork = useCallback(
-    async (network: Web3CustomNetwork) => {
-      const confirmed = await ensureLocalApi().dialogs.confirm(
-        removeCustomNetworkConfirmationMessage(network),
-        { variant: "destructive" },
-      );
-      if (!confirmed) return;
-      const customNetworks = wallet.customNetworks.filter(
-        (entry) => entry.chainId !== network.chainId,
-      );
-      updateSettings({
-        web3Wallet: {
+  const removeCustomNetwork = async (network: Web3CustomNetwork) => {
+    const confirmed = await ensureLocalApi().dialogs.confirm(
+      removeCustomNetworkConfirmationMessage(network),
+      { variant: "destructive" },
+    );
+    if (!confirmed) return;
+    const customNetworks = wallet.customNetworks.filter(
+      (entry) => entry.chainId !== network.chainId,
+    );
+    updateSettings({
+      web3Wallet: {
+        customNetworks,
+        ...nextChainSelectionAfterCatalogChange({
+          chainId: wallet.chainId,
+          rpcUrl: wallet.rpcUrl,
+          removedOrDisabledChainId: network.chainId,
+          disabledBuiltInChainIds: wallet.disabledBuiltInChainIds,
           customNetworks,
-          ...nextChainSelectionAfterCatalogChange({
-            chainId: wallet.chainId,
-            rpcUrl: wallet.rpcUrl,
-            removedOrDisabledChainId: network.chainId,
-            disabledBuiltInChainIds: wallet.disabledBuiltInChainIds,
-            customNetworks,
-          }),
-        },
-      });
-    },
-    [
-      updateSettings,
-      wallet.chainId,
-      wallet.customNetworks,
-      wallet.disabledBuiltInChainIds,
-      wallet.rpcUrl,
-    ],
-  );
+        }),
+      },
+    });
+  };
 
   const chainSummary = describeWalletChain(status);
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="web3-wallet" title="Preview wallet">
+      <SettingsSection id="web3-wallet" title={searchableSetting("web3-wallet-enabled").title}>
         <div className="px-1 pb-2">
           <TestWalletWarning environmentLabel={environmentLabel} />
         </div>
 
         <SettingsRow
           {...searchableSetting("web3-wallet-enabled")}
-          description="Inject a MetaMask-compatible wallet into the browser preview. Restart the server after enabling so agents can use it."
+          description={gt`Inject a MetaMask-compatible wallet into the browser preview. Restart the server after enabling so agents can use it.`}
           resetAction={
             wallet.enabled !== DEFAULTS.enabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset the preview wallet")}
+                ariaLabel={gt`Reset the preview wallet`}
                 onClick={() => updateSettings({ web3Wallet: { enabled: DEFAULTS.enabled } })}
               />
             ) : null
@@ -425,18 +409,18 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
               onCheckedChange={(checked) =>
                 updateSettings({ web3Wallet: { enabled: Boolean(checked) } })
               }
-              aria-label="Enable the preview wallet"
+              aria-label={gt`Enable the preview wallet`}
             />
           }
         />
 
         <SettingsRow
           {...searchableSetting("web3-wallet-approval-mode")}
-          description="Who confirms signatures and transactions."
+          description={gt`Who confirms signatures and transactions.`}
           resetAction={
             wallet.approvalMode !== DEFAULTS.approvalMode ? (
               <SettingResetButton
-                ariaLabel={gt("Reset wallet approvals")}
+                ariaLabel={gt`Reset wallet approvals`}
                 onClick={() =>
                   updateSettings({ web3Wallet: { approvalMode: DEFAULTS.approvalMode } })
                 }
@@ -452,7 +436,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
             >
               <SelectTrigger
                 className="w-full sm:w-52"
-                aria-label="Wallet approval mode"
+                aria-label={gt`Wallet approval mode`}
                 disabled={!wallet.enabled}
               >
                 <SelectValue>
@@ -473,11 +457,11 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
 
         <SettingsRow
           {...searchableSetting("web3-wallet-auto-connect")}
-          description="Skip the connect prompt on localhost. Remote sites still need approval once."
+          description={gt`Skip the connect prompt on localhost. Remote sites still need approval once.`}
           resetAction={
             wallet.autoConnectLoopback !== DEFAULTS.autoConnectLoopback ? (
               <SettingResetButton
-                ariaLabel={gt("Reset localhost auto-connect")}
+                ariaLabel={gt`Reset localhost auto-connect`}
                 onClick={() =>
                   updateSettings({
                     web3Wallet: { autoConnectLoopback: DEFAULTS.autoConnectLoopback },
@@ -493,16 +477,16 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                 updateSettings({ web3Wallet: { autoConnectLoopback: Boolean(checked) } })
               }
               disabled={!wallet.enabled}
-              aria-label="Auto-connect localhost origins"
+              aria-label={gt`Auto-connect localhost origins`}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection id="web3-accounts" title="Accounts">
+      <SettingsSection id="web3-accounts" title={gt`Accounts`}>
         <SettingsRow
           {...searchableSetting("web3-wallet-accounts")}
-          description="Generated when the wallet is first enabled. Click a name to rename it. The active account is returned first."
+          description={gt`Generated when the wallet is first enabled. Click a name to rename it. The active account is returned first.`}
           control={
             <Button
               variant="outline"
@@ -511,7 +495,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
               disabled={accountsDisabled}
             >
               <PlusIcon className="size-3.5" aria-hidden />
-              Add account
+              <T>Add account</T>
             </Button>
           }
         />
@@ -536,7 +520,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                     />
                     {account.source === "imported" ? (
                       <span className="rounded bg-muted px-1 text-3xs text-muted-foreground">
-                        imported
+                        <T context="wallet account that was imported, not generated">imported</T>
                       </span>
                     ) : null}
                   </div>
@@ -545,7 +529,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                     <div className="flex w-28 shrink-0 items-center justify-end">
                       {active ? (
                         <span className="inline-flex h-7 items-center px-2 text-xs font-medium text-muted-foreground">
-                          Active
+                          <T context="the wallet account in use">Active</T>
                         </span>
                       ) : (
                         <Button
@@ -554,7 +538,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                           disabled={accountsDisabled}
                           onClick={() => void selectAccount(account.address)}
                         >
-                          Make active
+                          <T>Make active</T>
                         </Button>
                       )}
                     </div>
@@ -564,7 +548,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                           <Button
                             variant="ghost-destructive"
                             size="icon-xs"
-                            aria-label={`Remove ${account.label}`}
+                            aria-label={gt`Remove ${{ name: account.label }}`}
                             disabled={accountsDisabled}
                             onClick={() => void removeAccount(account)}
                           />
@@ -572,7 +556,9 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                       >
                         <Trash2Icon />
                       </TooltipTrigger>
-                      <TooltipPopup>Remove account</TooltipPopup>
+                      <TooltipPopup>
+                        <T>Remove account</T>
+                      </TooltipPopup>
                     </Tooltip>
                   </div>
                 </div>
@@ -582,11 +568,11 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
         ) : null}
 
         <SettingsRow
-          title="Connected sites"
+          title={gt`Connected sites`}
           description={
             status && status.connectedOrigins.length > 0
-              ? `Granted account access to ${status.connectedOrigins.join(", ")}.`
-              : "No connected sites yet."
+              ? gt`Granted account access to ${{ origins: status.connectedOrigins.join(", ") }}.`
+              : gt`No connected sites yet.`
           }
           control={
             <Button
@@ -595,21 +581,24 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
               onClick={() => void clearOrigins()}
               disabled={!canConfigure || !status || status.connectedOrigins.length === 0}
             >
-              Forget all
+              <T>Forget all</T>
             </Button>
           }
         />
       </SettingsSection>
 
-      <SettingsSection id="web3-network" title="Network">
+      <SettingsSection
+        id="web3-network"
+        title={gt({ context: "blockchain network settings section" })`Network`}
+      >
         <SettingsRow
           {...searchableSetting("web3-wallet-chain")}
-          description="Enabled networks appear in the preview wallet picker and can be selected by dapps."
+          description={gt`Enabled networks appear in the preview wallet picker and can be selected by dapps.`}
           status={chainSummary || undefined}
           resetAction={
             wallet.disabledBuiltInChainIds.length > 0 ? (
               <SettingResetButton
-                ariaLabel={gt("Reset built-in networks")}
+                ariaLabel={gt`Reset built-in networks`}
                 onClick={() => updateSettings({ web3Wallet: { disabledBuiltInChainIds: [] } })}
               />
             ) : null
@@ -632,7 +621,9 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                     {network.chainId}
                   </span>
                   {active ? (
-                    <span className="px-1 text-3xs font-medium text-muted-foreground">Active</span>
+                    <span className="px-1 text-3xs font-medium text-muted-foreground">
+                      <T context="the network the wallet is on">Active</T>
+                    </span>
                   ) : null}
                 </div>
                 <Switch
@@ -641,7 +632,11 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                     toggleBuiltInNetwork(network.chainId, Boolean(checked))
                   }
                   disabled={!wallet.enabled}
-                  aria-label={`${enabled ? "Disable" : "Enable"} ${network.name}`}
+                  aria-label={
+                    enabled
+                      ? gt`Disable ${{ name: network.name }}`
+                      : gt`Enable ${{ name: network.name }}`
+                  }
                 />
               </div>
             );
@@ -652,8 +647,8 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
           {...searchableSetting("web3-wallet-custom-networks")}
           description={
             wallet.customNetworks.length > 0
-              ? "Add a local node or any EVM chain the built-in list does not cover."
-              : "No custom networks yet. Add a local node or any EVM chain the built-in list does not cover."
+              ? gt`Add a local node or any EVM chain the built-in list does not cover.`
+              : gt`No custom networks yet. Add a local node or any EVM chain the built-in list does not cover.`
           }
           control={
             <Button
@@ -663,7 +658,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
               disabled={!wallet.enabled}
             >
               <PlusIcon className="size-3.5" aria-hidden />
-              Add custom network
+              <T>Add custom network</T>
             </Button>
           }
         />
@@ -685,7 +680,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                     </span>
                     {active ? (
                       <span className="px-1 text-3xs font-medium text-muted-foreground">
-                        Active
+                        <T context="the network the wallet is on">Active</T>
                       </span>
                     ) : null}
                   </div>
@@ -696,7 +691,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                           <Button
                             variant="ghost-muted"
                             size="icon-xs"
-                            aria-label={`Edit ${network.name}`}
+                            aria-label={gt`Edit ${{ name: network.name }}`}
                             disabled={!wallet.enabled}
                             onClick={() => setNetworkDialog(network)}
                           />
@@ -704,7 +699,9 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                       >
                         <PencilIcon />
                       </TooltipTrigger>
-                      <TooltipPopup>Edit network</TooltipPopup>
+                      <TooltipPopup>
+                        <T>Edit network</T>
+                      </TooltipPopup>
                     </Tooltip>
                     <Tooltip>
                       <TooltipTrigger
@@ -712,7 +709,7 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                           <Button
                             variant="ghost-destructive"
                             size="icon-xs"
-                            aria-label={`Remove ${network.name}`}
+                            aria-label={gt`Remove ${{ name: network.name }}`}
                             disabled={!wallet.enabled}
                             onClick={() => void removeCustomNetwork(network)}
                           />
@@ -720,7 +717,9 @@ export function Web3SettingsPanel({ environmentId }: { readonly environmentId: E
                       >
                         <Trash2Icon />
                       </TooltipTrigger>
-                      <TooltipPopup>Remove network</TooltipPopup>
+                      <TooltipPopup>
+                        <T>Remove network</T>
+                      </TooltipPopup>
                     </Tooltip>
                   </div>
                 </div>

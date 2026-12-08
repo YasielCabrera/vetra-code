@@ -15,10 +15,9 @@ import { startNativeCaptureFeedback } from "./NativeCaptureFeedback.ts";
 export { isKdeCaptureSession } from "./linuxCaptureSession.ts";
 
 export const KDE_CAPTURE_EXECUTABLE = "vetra-kde-snap-shot";
-// Installs from before the helper was renamed left this beside it. The desktop entry
-// is rewritten on install, so KDE never runs it again; delete it so it does not sit
-// in the user's data home forever.
-const LEGACY_KDE_CAPTURE_EXECUTABLE = "t3-kde-snap-shot";
+// Installs from before the rename left T3's helper beside it; delete it. Derived, not
+// spelled out, because the upstream sync's rename would rewrite the literal to this name.
+const LEGACY_KDE_CAPTURE_EXECUTABLE = KDE_CAPTURE_EXECUTABLE.replace("vetra-", "t3-");
 const DESKTOP_FILE = "com.vetra.code.KdeCapture.desktop";
 const MARKER = "X-VetraCode-Capture-Helper=true";
 const decodeCapabilities = Schema.decodeUnknownSync(

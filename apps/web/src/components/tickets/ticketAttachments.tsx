@@ -11,10 +11,12 @@ import {
   PROVIDER_SEND_TURN_SUPPORTED_IMAGE_MIME_TYPES,
   type TicketAttachment,
 } from "@t3tools/contracts";
+import { msg, useGT, useMessages } from "gt-react";
 import { FileIcon, XIcon } from "lucide-react";
-import { useMemo } from "react";
 
 import { useAssetUrlState } from "../../assets/assetUrls";
+import { useFormattingLocale } from "../../i18n/I18nProvider";
+import { m } from "../../i18n/messages";
 import {
   awaitAttachmentUploads,
   readAttachmentUpload,
@@ -52,7 +54,10 @@ async function uploadTicketFile(
   if (isSupportedImage(file)) {
     const prepared = await prepareImageForAttachment(file, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES);
     if (!prepared.ok) {
-      return { status: "failed", message: `'${file.name}' could not be attached as an image.` };
+      return {
+        status: "failed",
+        message: m(msg`'${{ name: file.name }}' could not be attached as an image.`),
+      };
     }
     source = {
       type: "image",
@@ -67,10 +72,12 @@ async function uploadTicketFile(
     if (file.size > PROVIDER_SEND_TURN_MAX_FILE_BYTES) {
       return {
         status: "failed",
-        message: fileAttachmentTooLargeMessage(file.name, PROVIDER_SEND_TURN_MAX_FILE_BYTES),
+        message: fileAttachmentTooLargeMessage(file.name, PROVIDER_SEND_TURN_MAX_FILE_BYTES, m),
       };
     }
-    if (file.size === 0) return { status: "failed", message: `'${file.name}' is empty.` };
+    if (file.size === 0) {
+      return { status: "failed", message: m(msg`'${{ name: file.name }}' is empty.`) };
+    }
     source = {
       type: "file",
       id: localId,
@@ -86,7 +93,10 @@ async function uploadTicketFile(
   if (source.type === "image") URL.revokeObjectURL(source.previewUrl);
   if (upload?.status !== "ready") {
     releaseAttachmentUpload(localId);
-    return { status: "failed", message: `'${source.name}' did not finish uploading.` };
+    return {
+      status: "failed",
+      message: m(msg`'${{ name: source.name }}' did not finish uploading.`),
+    };
   }
   const attachment: ChatImageAttachment | ChatFileAttachment =
     source.type === "image"
@@ -134,7 +144,7 @@ export async function uploadTicketFiles(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Could not attach a file",
+          title: m(msg("Could not attach a file")),
           description: result.message,
         }),
       );
@@ -157,7 +167,10 @@ export function TicketAttachmentChip(props: {
   readonly attachment: TicketAttachment;
   readonly onRemove?: (() => void) | undefined;
 }) {
-  const resource = useMemo(() => attachmentResource(props.attachment), [props.attachment]);
+  const gt = useGT();
+  const resource = attachmentResource(props.attachment);
+  const messages = useMessages();
+  const locale = useFormattingLocale();
   const url = useAssetUrlState(props.environmentId, resource);
   return (
     <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-muted/30 py-0.5 ps-2 pe-1 align-middle text-xs">
@@ -171,13 +184,13 @@ export function TicketAttachmentChip(props: {
         {props.attachment.name}
       </a>
       <span className="shrink-0 text-muted-foreground tabular-nums">
-        {formatAttachmentSize(props.attachment.sizeBytes)}
+        {formatAttachmentSize(props.attachment.sizeBytes, messages, locale)}
       </span>
       {props.onRemove ? (
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={`Remove ${props.attachment.name}`}
+          aria-label={gt`Remove ${{ name: props.attachment.name }}`}
           onClick={props.onRemove}
         >
           <XIcon aria-hidden />
@@ -200,13 +213,10 @@ export function TicketAttachmentReference(props: {
   const attachment = props.attachments.find(
     (candidate) => candidate.id === props.reference.attachmentId,
   );
-  const resource = useMemo(
-    () => (attachment === undefined ? null : attachmentResource(attachment)),
-    [attachment],
-  );
-  if (attachment === undefined || resource === null) {
+  if (attachment === undefined) {
     return <span className="text-muted-foreground">{props.reference.label}</span>;
   }
+  const resource = attachmentResource(attachment);
   const isVideo = attachment.mimeType.startsWith("video/");
   if (props.reference.embed && (attachment.type === "image" || isVideo)) {
     return (

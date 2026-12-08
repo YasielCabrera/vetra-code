@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeOS from "node:os";
+import * as NodeSqlite from "node:sqlite";
 import * as NodeURL from "node:url";
 import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import { PRODUCT_HOME_DIRECTORY_NAME } from "@t3tools/shared/productIdentity";
@@ -104,11 +106,14 @@ export class MigrateDevDbDestinationBusyError extends Schema.TaggedError<Migrate
   "MigrateDevDbDestinationBusyError",
   {
     databasePath: Schema.String,
-    reason: Schema.Literals(["write-locked", "wal-held"]),
+    reason: Schema.Literals(["write-locked", "wal-held", "seed-running"]),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {
   override get message(): string {
+    if (this.reason === "seed-running") {
+      return `Dev database at '${this.databasePath}' is busy: another seed is running. Try again after it finishes.`;
+    }
     const detail =
       this.reason === "write-locked"
         ? "the database is write-locked"
@@ -120,7 +125,7 @@ export class MigrateDevDbDestinationBusyError extends Schema.TaggedError<Migrate
 export class MigrateDevDbPhaseError extends Schema.TaggedError<MigrateDevDbPhaseError>()(
   "MigrateDevDbPhaseError",
   {
-    phase: Schema.Literals(["snapshot", "prune", "compact", "migrate"]),
+    phase: Schema.Literals(["lock", "snapshot", "prune", "compact", "migrate"]),
     databasePath: Schema.String,
     cause: Schema.Defect(),
   },
@@ -630,6 +635,8 @@ const forgetPeerLinksPreviewHistory = Effect.fn("forgetPeerLinksPreviewHistory")
   );
 });
 
+const SQLITE_BUSY = 5;
+
 export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   input: RunMigrateDevDbInput,
   options: RunMigrateDevDbOptions = {},
@@ -661,6 +668,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const stateDir = path.join(baseDir, "userdata");
   const databasePath = path.join(stateDir, "statev2.sqlite");
   const snapshotPath = `${databasePath}.migrate-dev-db-tmp`;
+  const lockPath = path.join(stateDir, "migrate-dev-db-lock.sqlite");
 
   if (!(yield* fs.exists(sourcePath))) {
     return yield* new MigrateDevDbSourceMissingError({ sourcePath });
@@ -676,13 +684,11 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   if (canonicalBaseDir === canonicalLegacyHome) {
     return yield* new MigrateDevDbLiveInstallError({ homePath: canonicalLegacyHome });
   }
-  // The destination db and snapshot both get deleted below; a --source that
-  // resolves to either (e.g. a leftover snapshot file) would be destroyed
-  // before it is ever read.
+  // The seed deletes or writes each of these paths; reject sources resolving to any of them.
   const canonicalSourcePath = yield* fs
     .realPath(sourcePath)
     .pipe(Effect.orElseSucceed(() => sourcePath));
-  for (const destination of [databasePath, snapshotPath]) {
+  for (const destination of [databasePath, snapshotPath, lockPath]) {
     const canonicalDestination = yield* fs
       .realPath(destination)
       .pipe(Effect.orElseSucceed(() => destination));
@@ -692,6 +698,21 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   }
 
   yield* fs.makeDirectory(stateDir, { recursive: true });
+  // Held until the seed exits so a second seed cannot delete this one's snapshot or destination.
+  const seedLock = yield* Effect.acquireRelease(
+    Effect.try({
+      try: () => new NodeSqlite.DatabaseSync(lockPath, { timeout: 0 }),
+      catch: (cause) => new MigrateDevDbPhaseError({ phase: "lock", databasePath, cause }),
+    }),
+    (db) => Effect.sync(() => db.close()),
+  );
+  yield* Effect.try({
+    try: () => seedLock.exec("BEGIN IMMEDIATE"),
+    catch: (cause) =>
+      cause instanceof Error && "errcode" in cause && cause.errcode === SQLITE_BUSY
+        ? new MigrateDevDbDestinationBusyError({ databasePath, reason: "seed-running", cause })
+        : new MigrateDevDbPhaseError({ phase: "lock", databasePath, cause }),
+  });
 
   const wrapPhase =
     (phase: MigrateDevDbPhaseError["phase"], phaseDatabasePath: string) =>
@@ -773,7 +794,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
     eventCount: pruned.eventCount,
     executedMigrations: executedMigrations.map(([id, name]) => `${id}_${name}`),
   };
-});
+}, Effect.scoped);
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
@@ -845,7 +866,7 @@ export const migrateDevDbCommand = Command.make(
 
 if (import.meta.main) {
   Command.run(migrateDevDbCommand, { version: "0.0.0" }).pipe(
-    Effect.provide(NodeServices.layer),
+    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)),
     NodeRuntime.runMain,
   );
 }

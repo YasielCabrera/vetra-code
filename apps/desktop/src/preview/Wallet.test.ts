@@ -89,6 +89,7 @@ const tabState = (
   audioMuted: false,
   audible: false,
   controller: "none",
+  viewerSize: null,
   ...(serverTab === undefined ? {} : { serverTab }),
   updatedAt: "2026-10-07T00:00:00.000Z",
 });
@@ -160,6 +161,7 @@ const withBridge = <A, E>(
       attach: () => {},
       detach: () => {},
       setShown: () => {},
+      isShown: () => true,
       loadFailed: () => {},
       placeDownload: () => false,
       humanStartedDownload: () => false,

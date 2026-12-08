@@ -13,9 +13,9 @@ import { HYPRLAND_CAPTURE_ACTION } from "./linuxCaptureSession.ts";
 export { isHyprlandCaptureSession } from "./linuxCaptureSession.ts";
 
 export const HYPRLAND_CAPTURE_EXECUTABLE = "vetra-hyprland-snap-shot";
-// Installs from before the helper was renamed left this beside it; the binding names
-// the new path, so delete the old file rather than leave it in the user's data home.
-const LEGACY_HYPRLAND_CAPTURE_EXECUTABLE = "t3-hyprland-snap-shot";
+// Installs from before the rename left T3's helper beside it; delete it. Derived, not
+// spelled out, because the upstream sync's rename would rewrite the literal to this name.
+const LEGACY_HYPRLAND_CAPTURE_EXECUTABLE = HYPRLAND_CAPTURE_EXECUTABLE.replace("vetra-", "t3-");
 export type HyprlandCapturePaths = { readonly bundle: string; readonly dataHome: string };
 export function hyprlandCaptureExecutable(paths: HyprlandCapturePaths) {
   return NodePath.join(

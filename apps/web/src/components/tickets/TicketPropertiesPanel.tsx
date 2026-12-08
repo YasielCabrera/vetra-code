@@ -18,7 +18,7 @@ import {
   MessageSquareIcon,
   XIcon,
 } from "lucide-react";
-import { msg, T, useGT } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 import { memo, useState, type ReactNode } from "react";
 
 import { m } from "../../i18n/messages";
@@ -77,7 +77,7 @@ function TicketStatusSelect(props: {
         if (status) props.onChange(status.id);
       }}
     >
-      <SelectTrigger variant="ghost" size="compact" aria-label={gt("Status")}>
+      <SelectTrigger variant="ghost" size="compact" aria-label={gt`Status`}>
         <span className="flex min-w-0 max-w-48 flex-1 items-center gap-2">
           {selected ? (
             <TicketStatusIcon color={selected.color} category={selected.category} />
@@ -120,7 +120,7 @@ export function TicketLabelsEditor(props: {
           {props.readOnly ? null : (
             <button
               type="button"
-              aria-label={gt("Remove label {label}", { label })}
+              aria-label={gt`Remove label ${{ label }}`}
               className="-me-0.5 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
               onClick={() =>
                 props.onChange((labels) => labels.filter((existing) => existing !== label))
@@ -141,8 +141,8 @@ export function TicketLabelsEditor(props: {
         <Input
           size="compact"
           value={draft}
-          placeholder={gt("Add label")}
-          aria-label={gt("Add label")}
+          placeholder={gt`Add label`}
+          aria-label={gt`Add label`}
           className="w-28 min-w-0 max-w-full"
           onChange={(event) => setDraft(event.currentTarget.value)}
           onKeyDown={(event) => {
@@ -215,7 +215,7 @@ function LinkRow(props: {
       {props.onPreview ? (
         <button
           type="button"
-          aria-label={gt("Preview {title}", { title: props.title })}
+          aria-label={gt`Preview ${{ title: props.title }}`}
           className="min-w-0 flex-1 text-left"
           onClick={props.onPreview}
         >
@@ -228,7 +228,7 @@ function LinkRow(props: {
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={gt("Open {title}", { title: props.title })}
+          aria-label={gt`Open ${{ title: props.title }}`}
           onClick={props.onOpen}
         >
           <ExternalLinkIcon aria-hidden />
@@ -237,7 +237,7 @@ function LinkRow(props: {
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label={gt("Unlink {title}", { title: props.title })}
+        aria-label={gt`Unlink ${{ title: props.title }}`}
         onClick={props.onUnlink}
       >
         <XIcon aria-hidden />
@@ -266,6 +266,7 @@ export const TicketPropertiesPanel = memo(function TicketPropertiesPanel(props: 
   readonly githubProperties?: ReactNode;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const navigate = useNavigate();
   const threads = useThreadShells();
   const issueLinksSupported = useTicketIssueLinksSupported(props.environmentId);
@@ -301,7 +302,7 @@ export const TicketPropertiesPanel = memo(function TicketPropertiesPanel(props: 
           icon: <MessageSquareIcon aria-hidden className="size-3.5" />,
           title: thread?.title ?? m(msg("Missing thread")),
           detail: null,
-          threadStatus: thread === undefined ? null : resolveTicketThreadStatus(thread),
+          threadStatus: thread === undefined ? null : resolveTicketThreadStatus(thread, messages),
           missing: thread === undefined,
           onPreview: thread === undefined ? null : () => props.onPreview(target),
           onOpen:
@@ -336,8 +337,8 @@ export const TicketPropertiesPanel = memo(function TicketPropertiesPanel(props: 
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PanelSection title={gt("Properties")}>
-        <TicketPropertyRow label={gt("Status")}>
+      <PanelSection title={gt`Properties`}>
+        <TicketPropertyRow label={gt`Status`}>
           <TicketStatusSelect
             statusSet={props.statusSet}
             value={summary.statusId}
@@ -345,32 +346,32 @@ export const TicketPropertiesPanel = memo(function TicketPropertiesPanel(props: 
             isDisabled={(status) => !canWriteGitHub && ticketStatusWritesGitHub(summary, status)}
           />
         </TicketPropertyRow>
-        <TicketPropertyRow label={gt("Labels")}>
+        <TicketPropertyRow label={gt`Labels`}>
           <TicketLabelsEditor
             labels={summary.labels}
             readOnly={summary.kind === "github"}
             onChange={props.onLabelsChange}
           />
         </TicketPropertyRow>
-        <TicketPropertyRow label={gt("Projects")}>
+        <TicketPropertyRow label={gt`Projects`}>
           <TicketProjectsEditor environmentId={props.environmentId} detail={props.detail} />
         </TicketPropertyRow>
-        <TicketPropertyRow label={gt("Source")}>
-          {summary.kind === "github" ? gt("GitHub") : gt("Local ticket")}
+        <TicketPropertyRow label={gt`Source`}>
+          {summary.kind === "github" ? gt`GitHub` : gt`Local ticket`}
         </TicketPropertyRow>
-        <TicketPropertyRow label={gt("Author")}>{author}</TicketPropertyRow>
-        <TicketPropertyRow label={gt("Created")}>
+        <TicketPropertyRow label={gt`Author`}>{author}</TicketPropertyRow>
+        <TicketPropertyRow label={gt`Created`}>
           <time
             dateTime={summary.createdAt}
-            aria-label={gt("Created {at}", { at: new Date(summary.createdAt).toLocaleString() })}
+            aria-label={gt`Created ${{ at: new Date(summary.createdAt).toLocaleString() }}`}
           >
             {formatRelativeTimeLabel(summary.createdAt)}
           </time>
         </TicketPropertyRow>
-        <TicketPropertyRow label={gt("Updated")}>
+        <TicketPropertyRow label={gt`Updated`}>
           <time
             dateTime={summary.updatedAt}
-            aria-label={gt("Updated {at}", { at: new Date(summary.updatedAt).toLocaleString() })}
+            aria-label={gt`Updated ${{ at: new Date(summary.updatedAt).toLocaleString() }}`}
           >
             {formatRelativeTimeLabel(summary.updatedAt)}
           </time>
@@ -378,11 +379,11 @@ export const TicketPropertiesPanel = memo(function TicketPropertiesPanel(props: 
       </PanelSection>
 
       {props.githubProperties ? (
-        <PanelSection title={gt("GitHub")}>{props.githubProperties}</PanelSection>
+        <PanelSection title={gt`GitHub`}>{props.githubProperties}</PanelSection>
       ) : null}
 
       <PanelSection
-        title={gt("Links")}
+        title={gt`Links`}
         action={
           <TicketLinkPicker
             environmentId={props.environmentId}

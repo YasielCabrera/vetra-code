@@ -161,6 +161,10 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
               )
           );
         })
+        .toSorted((a, b) => {
+          if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
+          return a.label.localeCompare(b.label) || a.environmentId.localeCompare(b.environmentId);
+        })
         .map((candidate) => candidate.environmentId)
     : [];
   const loadBalancing = useLoadBalancedEnvironment(
@@ -187,7 +191,14 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
         const matching = await readRefs(
           {
             environmentId,
-            input: { cwd, query: branch.slice(0, 256), cursor, includeMatchingRemoteRefs: true },
+            input: {
+              cwd,
+              query: branch.slice(0, 256),
+              cursor,
+              includeMatchingRemoteRefs: true,
+              // Only a refresh confirms a base created outside Vetra Code since the last listing.
+              refresh: cursor === undefined,
+            },
           },
           call,
         );
@@ -403,12 +414,12 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
   const onAutoEnvironmentStable = useStableCallback(onAutoEnvironment);
   const autoEnvironmentLabel = automaticEnvironment
     ? draftThread?.loadBalancedEnvironmentId
-      ? gt("Auto balance")
+      ? gt`Auto balance`
       : loadBalancing.pending
-        ? gt("Checking machines…")
+        ? gt`Checking machines…`
         : loadBalancing.failed
-          ? gt("Auto balance unavailable")
-          : gt("Auto balance")
+          ? gt`Auto balance unavailable`
+          : gt`Auto balance`
     : undefined;
 
   const onEnvironmentChange = (nextEnvironmentId: EnvironmentId) => {
@@ -496,6 +507,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
         const nextPrompt = replaceTriagePlaybookLink(prompt, triagePrompt);
         if (nextPrompt !== prompt) setPrompt(draftId, nextPrompt);
       }
+      const moved = changesProject(currentDraft, projectRef);
       carryFanoutSelections(currentDraft, target.environmentId);
       if (activeProjectIsScratch) {
         setLogicalProjectDraftThreadId(
@@ -512,7 +524,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
           ...workspace,
         });
       }
-      seedDraftModelSelection(draftId, projectRef);
+      if (moved) seedDraftModelSelection(draftId, projectRef);
     };
     const finish = () => {
       if (environmentChangeRef.current === request) environmentChangeRef.current = null;

@@ -396,6 +396,8 @@ export const trackingThreadLaunchLayer = Layer.effect(
       retryPreparation: inner.retryPreparation,
       prepareRun: inner.prepareRun,
       isNonGitProject: inner.isNonGitProject,
+      childWorktreeRepositories: inner.childWorktreeRepositories,
+      resolveClientWorkspaceStrategy: inner.resolveClientWorkspaceStrategy,
     });
   }),
 );

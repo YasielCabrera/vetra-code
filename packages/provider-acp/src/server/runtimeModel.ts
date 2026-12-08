@@ -27,7 +27,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 // Modes were removed from ACP v2, so the v1 wire schema is the source of truth.
-const isSessionModelState = Schema.is(EffectAcpSchema.SessionModelState);
 const isSessionModeState = Schema.is(EffectAcpSchemaV1.SessionModeState);
 
 export interface AcpSessionMode {
@@ -602,8 +601,7 @@ function filePathFromToolValue(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  return value.trim().length > 0 ? value : undefined;
 }
 
 function locationsFromToolCallInput(input: {
@@ -1134,6 +1132,8 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
 const VETRA_MCP_TITLE_CALL =
   /^(?:@|mcp[-_]{1,2})?vetra[-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
+const VETRA_MCP_COMMAND_CALL = /^\s*(?<program>mcp__[A-Za-z0-9_.-]+)(?<args>(?:\s[\s\S]*)?)$/;
+
 const VETRA_MCP_TITLE_SUFFIX_CALL =
   /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(vetra[-_ ]?code MCP Server\)(?::|$)|[-_.]vetra[-_ ]?code$)/i;
 
@@ -1269,6 +1269,15 @@ export function extractMcpToolCallIdentity(
     if (deviceTool !== undefined && VETRA_MCP_TOOL_NAMES.has(deviceTool)) {
       const input = acpMcpFallbackInput(rawInput.content);
       return { server: "vetra-code", tool: deviceTool, ...(input === undefined ? {} : { input }) };
+    }
+  }
+  // Agents may expose MCP tools as shell commands named after the tool (`mcp__vetra_code_<tool> args`);
+  // checked before titles so a `__` inside an argument cannot pass for a foreign server name.
+  const commandCall = VETRA_MCP_COMMAND_CALL.exec(toolCall.command ?? "")?.groups;
+  if (commandCall?.program !== undefined && !/^\s*(?:--help|-h)\s*$/.test(commandCall.args ?? "")) {
+    const commandTool = VETRA_MCP_TITLE_CALL.exec(commandCall.program)?.groups?.tool;
+    if (commandTool !== undefined && VETRA_MCP_TOOL_NAMES.has(commandTool)) {
+      return { server: "vetra-code", tool: commandTool };
     }
   }
   const candidates = [
@@ -1413,7 +1422,7 @@ export function unreadToolCallUpdate(
 }
 
 /** Past this many tool calls with an unread notification, every tool call counts as one. */
-export const MAX_UNREAD_TOOL_CALLS = 4096;
+const MAX_UNREAD_TOOL_CALLS = 4096;
 
 /**
  * The tool calls of one provider session that had a notification dropped before it was read,
@@ -1566,14 +1575,6 @@ export const waitForSessionLoadReplayIdle = Effect.fn(
   }
 });
 
-export function sessionModelStateFromInitialize(
-  initializeResult: EffectAcpSchema.InitializeResponse,
-): EffectAcpSchema.SessionModelState | undefined {
-  const meta = initializeResult._meta;
-  const modelState = isRecord(meta) ? meta.modelState : undefined;
-  return isSessionModelState(modelState) ? modelState : undefined;
-}
-
 export function syntheticLoadSessionResponseFromInitialize(
   initializeResult: EffectAcpSchema.InitializeResponse,
 ): EffectAcpSchema.LoadSessionResponse {
@@ -1644,7 +1645,8 @@ export function parseSessionUpdateEvent(params: EffectAcpSchema.SessionNotificat
       break;
     }
     case "current_mode_update": {
-      modeId = upd.currentModeId.trim();
+      // An empty ID is a mode an agent can advertise; a whitespace-only ID is not.
+      modeId = upd.currentModeId === "" ? "" : upd.currentModeId.trim() || undefined;
       if (modeId) {
         events.push({
           _tag: "ModeChanged",

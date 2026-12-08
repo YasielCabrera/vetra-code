@@ -174,7 +174,9 @@ export const MCP_APPS: readonly McpApp[] = [
       ],
     },
     steps: [
-      msg("Add vetra-code under mcp_servers in ~/.hermes/config.yaml, with the URL and auth: oauth."),
+      msg(
+        "Add vetra-code under mcp_servers in ~/.hermes/config.yaml, with the URL and auth: oauth.",
+      ),
       msg("Run hermes mcp login vetra-code."),
     ],
     note: msg("On a remote host, paste the final URL back when asked."),
@@ -194,14 +196,14 @@ export function mcpHandoffAction(app: McpApp, mcpUrl: string, resolve: MessageRe
   switch (handoff.kind) {
     case "open":
       return {
-        label: resolve(msg("Open in {app}", { app: app.name })),
+        label: resolve(msg`Open in ${{ app: app.name }}`),
         link: handoff.link(mcpUrl),
         appLink: null,
         copy: null,
       };
     case "copy-url":
       return {
-        label: resolve(msg("Copy URL and open {app}", { app: app.name })),
+        label: resolve(msg`Copy URL and open ${{ app: app.name }}`),
         link: handoff.link,
         appLink: null,
         copy: { text: mcpUrl, title: resolve(msg("URL copied")) },
@@ -209,7 +211,7 @@ export function mcpHandoffAction(app: McpApp, mcpUrl: string, resolve: MessageRe
     case "copy-message": {
       const message = handoff.message(mcpUrl);
       return {
-        label: resolve(msg("Copy message and open {app}", { app: app.name })),
+        label: resolve(msg`Copy message and open ${{ app: app.name }}`),
         link: handoff.link,
         appLink: handoff.appLink?.(message) ?? null,
         copy: { text: message, title: resolve(msg("Message copied")) },

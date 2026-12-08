@@ -12,12 +12,13 @@ import {
   type TextToSpeechVoice,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { useGT } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 import { DownloadIcon, SquareIcon, Trash2Icon, Volume2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "../../hooks/useSettings";
+import type { MessageResolver } from "../../i18n/messages";
 import { stopSpeech, useReadAloud, useSpeechPhase } from "../../readAloud";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -41,12 +42,14 @@ const PREVIEW_TEXT =
   "Your agent finished the task. All focused tests pass, and the changes are ready to review.";
 const isTextToSpeechModelId = Schema.is(TextToSpeechModelId);
 const MODEL_IDS = Object.keys(TEXT_TO_SPEECH_MODELS).filter(isTextToSpeechModelId);
-const speedLabel = (speed: number) => (speed === 1 ? "1× (normal)" : `${speed}×`);
+const speedLabel = (speed: number, resolve: MessageResolver) =>
+  speed === 1 ? resolve(msg("1× (normal)")) : `${speed}×`;
 const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
 const voiceLabel = (voice: TextToSpeechVoice) =>
   `${voice.name} · ${voice.accent} ${voice.gender.toLowerCase()}`;
 
 export function TextToSpeechSettingsPanel() {
+  const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const { scope, environment } = useSettingsScope();
   const environmentId =
@@ -54,11 +57,11 @@ export function TextToSpeechSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection title="Read aloud">
+      <SettingsSection title={searchableSetting("read-aloud-local").title}>
         {environmentId === null ? (
           <SettingsRow
-            {...searchableSetting("read-aloud")}
-            description="Choose one environment. Its server downloads the voice model and does the speaking."
+            {...searchableSetting("read-aloud-local")}
+            description={gt`Choose one environment. Its server downloads the voice model and does the speaking.`}
           />
         ) : (
           <ReadAloudSettings environmentId={environmentId} />
@@ -70,6 +73,7 @@ export function TextToSpeechSettingsPanel() {
 
 function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) {
   const gt = useGT();
+  const messages = useMessages();
   const searchableSetting = useSearchableSetting();
   const settings = useEnvironmentSettings(environmentId, (all) => all.textToSpeech);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
@@ -94,34 +98,34 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
     const result = await request();
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : "The request failed. Try again.");
+      setError(failure instanceof Error ? failure.message : gt`The request failed. Try again.`);
     }
   };
   const target = { environmentId, input: { model: settings.model } };
 
   const status =
     state === null
-      ? "Checking this environment."
+      ? gt`Checking this environment.`
       : unsupported
-        ? "Not available on this environment: the speech runtime has no build for its platform."
+        ? gt`Not available on this environment: the speech runtime has no build for its platform.`
         : state.phase === "downloading"
-          ? `Downloading ${megabytes(state.downloadedBytes)} of ${megabytes(state.totalBytes)}.`
+          ? gt`Downloading ${{ downloaded: megabytes(state.downloadedBytes) }} of ${{ total: megabytes(state.totalBytes) }}.`
           : state.phase === "installed"
-            ? `Installed on this environment (${megabytes(state.totalBytes)}).`
+            ? gt`Installed on this environment (${{ size: megabytes(state.totalBytes) }}).`
             : (state.message ??
-              `${megabytes(state.totalBytes)} download, stored with this environment's settings.`);
+              gt`${{ size: megabytes(state.totalBytes) }} download, stored with this environment's settings.`);
 
   return (
     <>
       <SettingsRow
         serverScoped
-        {...searchableSetting("read-aloud")}
+        {...searchableSetting("read-aloud-local")}
         description={
           installed
-            ? "Show a speaker button beside Copy on each assistant reply."
+            ? gt`Show a speaker button beside Copy on each assistant reply.`
             : unsupported
-              ? "This environment's platform cannot run the voice model."
-              : "Download the model below to turn read aloud on."
+              ? gt`This environment's platform cannot run the voice model.`
+              : gt`Download the model below to turn read aloud on.`
         }
         control={
           <Switch
@@ -131,7 +135,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
               if (!enabled) stopSpeech();
               updateSettings({ textToSpeech: { enabled } });
             }}
-            aria-label="Read aloud"
+            aria-label={gt`Read aloud`}
           />
         }
       />
@@ -146,7 +150,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
               if (isTextToSpeechModelId(value)) updateSettings({ textToSpeech: { model: value } });
             }}
           >
-            <SelectTrigger size="sm" className="w-full sm:w-56" aria-label="Voice model">
+            <SelectTrigger size="sm" className="w-full sm:w-56" aria-label={gt`Voice model`}>
               <SelectValue>
                 {(value: TextToSpeechModelId) => TEXT_TO_SPEECH_MODELS[value].label}
               </SelectValue>
@@ -181,7 +185,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
           <div className="flex flex-wrap gap-2">
             {unsupported ? null : state?.phase === "downloading" ? (
               <Button size="xs" variant="outline" onClick={() => void run(() => cancel(target))}>
-                Cancel download
+                <T>Cancel download</T>
               </Button>
             ) : installed ? (
               <Button
@@ -193,7 +197,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
                 }}
               >
                 <Trash2Icon />
-                Remove model
+                <T>Remove model</T>
               </Button>
             ) : (
               <Button
@@ -203,7 +207,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
                 onClick={() => void run(() => install(target))}
               >
                 <DownloadIcon />
-                {state?.phase === "failed" ? "Retry download" : "Download model"}
+                {state?.phase === "failed" ? <T>Retry download</T> : <T>Download model</T>}
               </Button>
             )}
           </div>
@@ -215,15 +219,15 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
         resetAction={
           settings.voice !== DEFAULTS.voice ? (
             <SettingResetButton
-              ariaLabel={gt("Reset voice")}
+              ariaLabel={gt`Reset voice`}
               onClick={() => updateSettings({ textToSpeech: { voice: DEFAULTS.voice } })}
             />
           ) : null
         }
         description={
           installed
-            ? "Preview a voice before choosing it."
-            : "Voices are available once the model is downloaded."
+            ? gt`Preview a voice before choosing it.`
+            : gt`Voices are available once the model is downloaded.`
         }
         control={
           <div className="flex items-center gap-2">
@@ -231,7 +235,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
               size="icon-sm"
               variant="outline"
               disabled={!installed}
-              aria-label={previewing ? "Stop preview" : "Preview voice"}
+              aria-label={previewing ? gt`Stop preview` : gt`Preview voice`}
               onClick={() => readAloud.toggle(PREVIEW_KEY, PREVIEW_TEXT, voice.id)}
             >
               {previewing === "loading" ? (
@@ -248,7 +252,7 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
                 if (value) updateSettings({ textToSpeech: { voice: value } });
               }}
             >
-              <SelectTrigger size="sm" className="w-full sm:w-56" aria-label="Voice">
+              <SelectTrigger size="sm" className="w-full sm:w-56" aria-label={gt`Voice`}>
                 <SelectValue>{() => voiceLabel(voice)}</SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -268,12 +272,12 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
         resetAction={
           settings.speed !== DEFAULTS.speed ? (
             <SettingResetButton
-              ariaLabel={gt("Reset reading speed")}
+              ariaLabel={gt`Reset reading speed`}
               onClick={() => updateSettings({ textToSpeech: { speed: DEFAULTS.speed } })}
             />
           ) : null
         }
-        description="How fast replies are read. 1× is the voice's natural pace."
+        description={gt`How fast replies are read. 1× is the voice's natural pace.`}
         control={
           <Select
             value={settings.speed}
@@ -281,13 +285,13 @@ function ReadAloudSettings({ environmentId }: { environmentId: EnvironmentId }) 
               if (typeof value === "number") updateSettings({ textToSpeech: { speed: value } });
             }}
           >
-            <SelectTrigger size="sm" className="w-full sm:w-56" aria-label="Reading speed">
-              <SelectValue>{(value: number) => speedLabel(value)}</SelectValue>
+            <SelectTrigger size="sm" className="w-full sm:w-56" aria-label={gt`Reading speed`}>
+              <SelectValue>{(value: number) => speedLabel(value, messages)}</SelectValue>
             </SelectTrigger>
             <SelectPopup align="end" alignItemWithTrigger={false}>
               {TEXT_TO_SPEECH_SPEEDS.map((speed) => (
                 <SelectItem hideIndicator key={speed} value={speed}>
-                  {speedLabel(speed)}
+                  {speedLabel(speed, messages)}
                 </SelectItem>
               ))}
             </SelectPopup>

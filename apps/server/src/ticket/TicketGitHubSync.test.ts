@@ -449,7 +449,7 @@ const withSync = <A, E>(
                   };
                 }),
               resolve: () => Effect.succeed(provider),
-              resolveLink: () => undefined,
+              resolveLink: () => Effect.undefined,
               discover: Effect.succeed([]),
             });
           }),

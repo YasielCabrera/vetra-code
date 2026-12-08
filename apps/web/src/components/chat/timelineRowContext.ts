@@ -21,7 +21,7 @@ import {
 import type { AsyncResult, Atom } from "effect/reactivity";
 import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
-import { useEffect, useRef, createContext, type MouseEvent, type ReactNode } from "react";
+import { createContext, type MouseEvent, type ReactNode } from "react";
 import { type LegendListRef } from "@legendapp/list/react";
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
 import type { PendingApproval } from "../../session-logic";
@@ -32,6 +32,7 @@ import { type MessagesTimelineRow, type WorkGroupScrollAnchor } from "./Messages
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
+import type { ReadAloud } from "../../readAloud";
 
 /**
  * Where an expanded row reads an item's detail and a command's output. The owner's rows read them
@@ -64,6 +65,8 @@ export interface TimelineRowSharedState {
   markdownCwd: string | undefined;
   resolvedTheme: "light" | "dark";
   workspaceRoot: string | undefined;
+  /** Bare commands on this host run in cmd or PowerShell. */
+  windowsHost?: boolean;
   skills: ReadonlyArray<ServerProviderSkill>;
   runs: ReadonlyArray<HandoffTimelineRun>;
   activeThreadEnvironmentId: EnvironmentId;
@@ -100,8 +103,7 @@ export interface TimelineRowSharedState {
   onFileDownload: (attachment: ChatFileAttachment) => void;
   openPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
   onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
-  onToggleWorkEntry: (anchorKey: string, collapsed: boolean, entryId?: string) => void;
-  onWorkEntryContentReady?: (anchorKey: string, entryId: string) => void;
+  onToggleWorkEntry: (anchorKey: string) => void;
   onCancelWorktreeSetup: (() => void) | null;
   retryableWorkspacePreparationRunIds: ReadonlySet<RunId>;
   onRetryWorkspacePreparation: ((runId: RunId) => void) | null;
@@ -141,8 +143,7 @@ export interface WorkGroupViewedImage {
 export const WorkGroupViewCtx = createContext<{
   state: WorkGroupViewState;
   viewedImages: ReadonlyArray<WorkGroupViewedImage>;
-  onToggleEntry: (collapsed: boolean, entryId: string) => void;
-  onContentReady?: ((entryId: string) => void) | undefined;
+  onToggleEntry: () => void;
 } | null>(null);
 
 export type TimelineWorkEntry = Extract<
@@ -151,15 +152,3 @@ export type TimelineWorkEntry = Extract<
 >["groupedEntries"][number];
 
 export type TimelineRow = MessagesTimelineRow;
-import type { ReadAloud } from "../../readAloud";
-
-export function useInitialOutputReady(pending: boolean, onReady: (() => void) | undefined) {
-  const notified = useRef(false);
-  // oxlint-disable-next-line t3code/react-effect-budget -- reveals a disclosure after its first async output commits
-  useEffect(() => {
-    if (!pending && !notified.current) {
-      notified.current = true;
-      onReady?.();
-    }
-  }, [pending, onReady]);
-}

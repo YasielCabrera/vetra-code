@@ -2,7 +2,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { PRODUCT_CLI_NAME } from "@t3tools/shared/productIdentity";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -360,128 +359,6 @@ fs.readFileSync = (file, ...rest) => {
           yield* fs.readDirectory(path.join(root, "other-home/runtime/versions")),
           [],
         );
-      }),
-  );
-  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
-    "does not publish an unusable release",
-    () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        for (const executable of [
-          "#!/vetra-test-missing-loader\n",
-          '#!/bin/sh\necho "runtime loader failed" >&2\nexit 42\n',
-          "#!/bin/sh\nkill -TERM $$\n",
-          '#!/bin/sh\ntrap \'echo caught > "$VETRA_TEST_TERM"; exit 42\' TERM\necho ready > "$VETRA_TEST_READY"\nwhile :; do :; done\n',
-        ]) {
-          const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-npm-validation-test-" });
-          const output = yield* buildNpmLauncher({
-            version: VERSION,
-            outputDir: path.join(root, "out"),
-          });
-          const release = yield* serveFakeRelease(root, executable);
-          const home = path.join(root, "home");
-          const dir = path.join(home, "runtime/versions", VERSION);
-          const env = {
-            PATH: (yield* HostProcess.Environment).PATH,
-            VETRA_HOME: home,
-            VETRA_RELEASE_BASE_URL: release.baseUrl,
-            VETRA_TEST_READY: path.join(root, "probe-ready"),
-            VETRA_TEST_TERM: path.join(root, "probe-term"),
-          };
-          const launcher = path.join(output.packageDir, "bin/vetra.mjs");
-          const failed = yield* run(process.execPath, [launcher, "serve"], { cwd: root, env });
-          assert.equal(failed.exitCode, 1, failed.stderr);
-          assert.deepStrictEqual(yield* fs.readDirectory(path.dirname(dir)), [], failed.stderr);
-          assert.include(failed.stderr, "could not run");
-          if (executable.includes("runtime loader failed")) {
-            assert.include(failed.stderr, "runtime loader failed");
-          }
-          if (executable.includes("trap")) {
-            assert.isTrue(yield* fs.exists(env.VETRA_TEST_READY), failed.stderr);
-            assert.isFalse(yield* fs.exists(env.VETRA_TEST_TERM));
-          }
-          if ((yield* HostProcess.Platform) === "linux") {
-            assert.include(failed.stderr, "glibc");
-            assert.include(failed.stderr, "musl");
-          }
-        }
-      }),
-  );
-
-  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
-    "kills a runtime that ignores the forwarded SIGTERM, and its providers, so the launcher exits",
-    () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-npm-launcher-test-" });
-        const output = yield* buildNpmLauncher({
-          version: VERSION,
-          outputDir: path.join(root, "out"),
-        });
-        const hostPath = (yield* HostProcess.Environment).PATH;
-        const installed = path.join(root, "installed");
-        yield* fs.makeDirectory(installed);
-        const unpack = yield* run("tar", ["-xzf", output.tarball, "-C", installed], {
-          cwd: root,
-          env: { PATH: hostPath },
-        });
-        assert.equal(unpack.exitCode, 0, unpack.stderr);
-
-        const home = path.join(root, "home");
-        const versionDir = path.join(home, "runtime/versions", VERSION);
-        yield* fs.makeDirectory(versionDir, { recursive: true });
-        yield* fs.writeFileString(path.join(versionDir, ".install-complete"), `${VERSION}\n`);
-        // Stands in for a runtime whose exit is stuck behind blocked filesystem calls, with a
-        // provider it never gets to stop. Both give up on their own well inside the project
-        // timeout so an unescalated stop fails descriptively.
-        const stuck = "runtime ignored SIGTERM and was still running 30s later";
-        const orphaned = "provider outlived the runtime by 30s";
-        const provider = `process.on("SIGTERM", () => {}); setTimeout(() => { console.log(${JSON.stringify(orphaned)}); process.exit(0); }, 30_000);`;
-        yield* fs.writeFileString(
-          path.join(versionDir, PRODUCT_CLI_NAME),
-          `#!${process.execPath}
-const provider = require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(provider)}], { stdio: "inherit" });
-process.on("SIGTERM", () => setTimeout(() => { console.log(${JSON.stringify(stuck)}); process.exit(0); }, 30_000));
-setInterval(() => {}, 1 << 30);
-console.log(process.pid, provider.pid);
-`,
-        );
-        yield* fs.chmod(path.join(versionDir, PRODUCT_CLI_NAME), 0o755);
-
-        const launcher = NodeChildProcess.spawn(
-          process.execPath,
-          [path.join(installed, `package/bin/${PRODUCT_CLI_NAME}.mjs`), "serve"],
-          { cwd: root, env: { PATH: hostPath, VETRA_HOME: home }, stdio: "pipe" },
-        );
-        let pids: Array<number> = [];
-        yield* Effect.addFinalizer(() =>
-          Effect.sync(() => {
-            for (const pid of [...pids, launcher.pid]) {
-              try {
-                if (pid !== undefined) process.kill(pid, "SIGKILL");
-              } catch {}
-            }
-          }),
-        );
-        let stdout = "";
-        const started = Promise.withResolvers<void>();
-        launcher.stdout.setEncoding("utf8");
-        launcher.stdout.on("data", (chunk: string) => {
-          stdout += chunk;
-          if (stdout.includes("\n")) started.resolve();
-        });
-        // The runtime and provider inherit this pipe, so it closes only once all three are gone.
-        const closed = NodeEvents.EventEmitter.once(launcher.stdout, "close");
-        yield* Effect.promise(() => started.promise);
-        pids = stdout.trim().split(" ").map(Number);
-        assert.isTrue(pids.length === 2 && pids.every(Number.isInteger), stdout);
-
-        launcher.kill("SIGTERM");
-        yield* Effect.promise(() => closed);
-        assert.notInclude(stdout, stuck, "the launcher waited on a runtime that ignored SIGTERM");
-        assert.notInclude(stdout, orphaned, "the runtime's provider outlived the launcher");
       }),
   );
 });

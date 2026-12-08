@@ -8,6 +8,7 @@ import {
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
+import { T, useGT, useMessages, Var } from "gt-react";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
@@ -18,6 +19,7 @@ import {
 } from "~/environments/primary";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useNowSecond } from "~/hooks/useNowSecond";
+import { useClientSettings } from "~/hooks/useSettings";
 import { formatExpiresInLabel } from "~/timestampFormat";
 import { McpClientGrantFields, type McpToolsChoice } from "../auth/McpClientGrantFields";
 import { Button } from "../ui/button";
@@ -50,6 +52,7 @@ export function McpServerRow({
   readonly delegatableScopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly onPairingLinkCreated: (created: AuthPairingCredentialResult) => void;
 }) {
+  const gt = useGT();
   const searchableSetting = useSearchableSetting();
   return (
     <SettingsRow
@@ -57,13 +60,13 @@ export function McpServerRow({
       description={<span className="break-all">{mcpUrl}</span>}
       control={
         <div className="flex items-center gap-2">
-          <CopyButton value={mcpUrl} target="MCP URL" />
+          <CopyButton value={mcpUrl} target={gt`MCP URL`} />
           {canCreateAccess ? (
             <Dialog>
               <DialogTrigger
                 render={
                   <Button size="sm" variant="outline">
-                    Connect an agent
+                    <T>Connect an agent</T>
                   </Button>
                 }
               />
@@ -92,22 +95,27 @@ function ConnectAgentDialogBody({
   readonly delegatableScopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly onPairingLinkCreated: (created: AuthPairingCredentialResult) => void;
 }) {
+  const gt = useGT();
   const [method, setMethod] = useState<"sign-in" | "token">("sign-in");
   const grantableAccess = grantableMcpClientAccess(delegatableScopes);
   const widestAccess = grantableAccess.at(-1);
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Connect an agent</DialogTitle>
+        <DialogTitle>
+          <T>Connect an agent</T>
+        </DialogTitle>
         <DialogDescription>
-          Let Claude Code, Codex, Cursor, ChatGPT or a bot work with this environment through its
-          MCP server.
+          <T>
+            Let Claude Code, Codex, Cursor, ChatGPT or a bot work with this environment through its
+            MCP server.
+          </T>
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
-        <CopyableValue label="MCP URL" value={mcpUrl} />
+        <CopyableValue label={gt`MCP URL`} value={mcpUrl} />
         <ToggleGroup
-          aria-label="How the agent signs in"
+          aria-label={gt`How the agent signs in`}
           className="w-full *:flex-1"
           value={[method]}
           onValueChange={(next) => {
@@ -115,12 +123,16 @@ function ConnectAgentDialogBody({
             if (value === "sign-in" || value === "token") setMethod(value);
           }}
         >
-          <Toggle value="sign-in">Browser sign-in</Toggle>
-          <Toggle value="token">Access token</Toggle>
+          <Toggle value="sign-in">
+            <T>Browser sign-in</T>
+          </Toggle>
+          <Toggle value="token">
+            <T>Access token</T>
+          </Toggle>
         </ToggleGroup>
         {widestAccess === undefined ? (
           <p className="text-xs text-muted-foreground">
-            This connection cannot give agents access to this environment.
+            <T>This connection cannot give agents access to this environment.</T>
           </p>
         ) : (
           <>
@@ -150,6 +162,7 @@ function BrowserSignIn({
   readonly widestAccess: AuthMcpClientAccess;
   readonly onPairingLinkCreated: (created: AuthPairingCredentialResult) => void;
 }) {
+  const gt = useGT();
   const [pairingCode, setPairingCode] = useState<AuthPairingCredentialResult | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const url = new URL(mcpUrl);
@@ -159,7 +172,7 @@ function BrowserSignIn({
     setIsCreating(true);
     const settled = await settlePromise(() =>
       createServerPairingCredential({
-        label: "Agent sign-in",
+        label: gt`Agent sign-in`,
         scopes: mcpClientScopes(widestAccess),
       }),
     );
@@ -169,8 +182,8 @@ function BrowserSignIn({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Could not create pairing code",
-          description: error instanceof Error ? error.message : "Try again.",
+          title: gt`Could not create pairing code`,
+          description: error instanceof Error ? error.message : gt`Try again.`,
         }),
       );
       return;
@@ -182,11 +195,18 @@ function BrowserSignIn({
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
-        Recommended for agents that support MCP sign-in. The agent opens a sign-in page here, where
-        you pick its tools and what it may do.
-        {signInUnavailable
-          ? " Sign-in needs an https or localhost address, so use an access token with this one."
-          : null}
+        <T>
+          Recommended for agents that support MCP sign-in. The agent opens a sign-in page here,
+          where you pick its tools and what it may do.
+        </T>
+        {signInUnavailable ? (
+          <>
+            {" "}
+            <T>
+              Sign-in needs an https or localhost address, so use an access token with this one.
+            </T>
+          </>
+        ) : null}
       </p>
       <CopyableValue
         label="Claude Code"
@@ -197,18 +217,20 @@ function BrowserSignIn({
         value={`codex mcp add ${SERVER_NAME} --url ${mcpUrl}\ncodex mcp login ${SERVER_NAME}`}
       />
       <p className="text-xs text-muted-foreground">
-        Other agents: add the MCP URL as a remote MCP server that signs in with OAuth.
+        <T>Other agents: add the MCP URL as a remote MCP server that signs in with OAuth.</T>
       </p>
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground">
-          If the sign-in page opens in a browser that is not signed in here, it asks for a pairing
-          code.
+          <T>
+            If the sign-in page opens in a browser that is not signed in here, it asks for a pairing
+            code.
+          </T>
         </p>
         {pairingCode ? (
           <>
-            <CopyableValue label="Pairing code" value={pairingCode.credential} />
+            <CopyableValue label={gt`Pairing code`} value={pairingCode.credential} />
             <p className="text-xs text-muted-foreground">
-              Paste it on the sign-in page the agent opens.{" "}
+              <T>Paste it on the sign-in page the agent opens.</T>{" "}
               <ExpiresIn expiresAt={DateTime.formatIso(pairingCode.expiresAt)} />
             </p>
           </>
@@ -219,7 +241,7 @@ function BrowserSignIn({
             disabled={isCreating}
             onClick={() => void createPairingCode()}
           >
-            {isCreating ? "Creating…" : "Create pairing code"}
+            {isCreating ? <T>Creating…</T> : <T>Create pairing code</T>}
           </Button>
         )}
       </div>
@@ -229,7 +251,8 @@ function BrowserSignIn({
 
 function ExpiresIn({ expiresAt }: { readonly expiresAt: string }) {
   const nowMs = useNowSecond();
-  return <>{formatExpiresInLabel(expiresAt, nowMs)}.</>;
+  const messages = useMessages();
+  return <>{formatExpiresInLabel(expiresAt, nowMs, messages)}.</>;
 }
 
 function AccessToken({
@@ -239,11 +262,13 @@ function AccessToken({
   readonly mcpUrl: string;
   readonly grantableAccess: ReadonlyArray<AuthMcpClientAccess>;
 }) {
+  const gt = useGT();
   const [label, setLabel] = useState("");
   const [access, setAccess] = useState<AuthMcpClientAccess>("read-only");
   const [tools, setTools] = useState<McpToolsChoice>("all");
   const [isCreating, setIsCreating] = useState(false);
   const [issued, setIssued] = useState<{ token: string; expiresAt: string } | null>(null);
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const trimmedLabel = label.trim();
 
   const createToken = async () => {
@@ -261,8 +286,8 @@ function AccessToken({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Could not create access token",
-          description: error instanceof Error ? error.message : "Try again.",
+          title: gt`Could not create access token`,
+          description: error instanceof Error ? error.message : gt`Try again.`,
         }),
       );
       return;
@@ -290,17 +315,21 @@ function AccessToken({
     );
     return (
       <div className="space-y-4">
-        <p className="text-xs text-warning">Copy the token now. It is not shown again.</p>
-        <CopyableValue label="Access token" value={issued.token} />
-        <CopyableValue label="Header" value={header} />
+        <p className="text-xs text-warning">
+          <T>Copy the token now. It is not shown again.</T>
+        </p>
+        <CopyableValue label={gt`Access token`} value={issued.token} />
+        <CopyableValue label={gt`Header`} value={header} />
         <CopyableValue
           label="Claude Code"
           value={`claude mcp add --transport http ${SERVER_NAME} ${mcpUrl} --header "${header}"`}
         />
-        <CopyableValue label="MCP config" value={config} />
+        <CopyableValue label={gt`MCP config`} value={config} />
         <p className="text-xs text-muted-foreground">
-          Expires {formatAccessTimestamp(issued.expiresAt)}, 30 days from now. Revoke it any time
-          under Authorized clients.
+          <T>
+            Expires <Var>{formatAccessTimestamp(issued.expiresAt, timestampFormat)}</Var>, 30 days
+            from now. Revoke it any time under Authorized clients.
+          </T>
         </p>
       </div>
     );
@@ -315,15 +344,19 @@ function AccessToken({
       }}
     >
       <p className="text-xs text-muted-foreground">
-        For scripts, bots and agents that cannot sign in with a browser. The agent sends the token
-        in an <code>Authorization</code> header.
+        <T>
+          For scripts, bots and agents that cannot sign in with a browser. The agent sends the token
+          in an <code>Authorization</code> header.
+        </T>
       </p>
       <label className="block space-y-1.5">
-        <span className="block text-sm font-medium">Name</span>
+        <span className="block text-sm font-medium">
+          <T>Name</T>
+        </span>
         <Input
           value={label}
           onChange={(event) => setLabel(event.target.value)}
-          placeholder="e.g. Release bot"
+          placeholder={gt`e.g. Release bot`}
           disabled={isCreating}
         />
       </label>
@@ -335,13 +368,14 @@ function AccessToken({
         onToolsChange={setTools}
       />
       <Button type="submit" size="sm" disabled={!trimmedLabel || isCreating}>
-        {isCreating ? "Creating…" : "Create access token"}
+        {isCreating ? <T>Creating…</T> : <T>Create access token</T>}
       </Button>
     </form>
   );
 }
 
 function useCopyWithFeedback(target: string) {
+  const gt = useGT();
   return useCopyToClipboard({
     timeout: 1500,
     target: namedClipboardTarget(target),
@@ -349,7 +383,7 @@ function useCopyWithFeedback(target: string) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: `Could not copy ${target}`,
+          title: gt`Could not copy ${{ target }}`,
           description: error.message,
         }),
       );
@@ -358,12 +392,13 @@ function useCopyWithFeedback(target: string) {
 }
 
 function CopyButton({ value, target }: { readonly value: string; readonly target: string }) {
+  const gt = useGT();
   const { copyToClipboard, isCopied } = useCopyWithFeedback(target);
   return (
     <Button
       size="icon-xs"
       variant="ghost"
-      aria-label={`Copy ${target}`}
+      aria-label={gt`Copy ${{ label: target }}`}
       onClick={() => copyToClipboard(value, undefined)}
     >
       {isCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}

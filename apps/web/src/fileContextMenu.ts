@@ -10,7 +10,7 @@ import {
 
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
-import { resolveDiffPathForWorkspace } from "./diffFileActions";
+import { joinDiffFilePath, resolveDiffPathForWorkspace } from "./diffFileActions";
 import { namedClipboardTarget, writeTextToClipboard } from "./hooks/useCopyToClipboard";
 import {
   revealInFileExplorerLabelForKind,
@@ -27,7 +27,6 @@ import { serverEnvironment } from "./state/server";
 import { useEnvironmentScope } from "./state/session";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";
@@ -52,7 +51,7 @@ export interface FileContextMenuTarget {
   readonly isDirectory?: boolean;
 }
 
-export function resolveFileContextMenuAbsolutePath(target: FileContextMenuTarget): string | null {
+function resolveFileContextMenuAbsolutePath(target: FileContextMenuTarget): string | null {
   const workspaceFilePath = resolveDiffPathForWorkspace({
     filePath: target.filePath,
     workspaceRoot: target.workspaceRoot,
@@ -64,7 +63,7 @@ export function resolveFileContextMenuAbsolutePath(target: FileContextMenuTarget
       ? workspaceFilePath
       : null;
   }
-  return resolvePathLinkTarget(workspaceFilePath, target.workspaceRoot);
+  return joinDiffFilePath(target.workspaceRoot, workspaceFilePath);
 }
 
 const EDITOR_LABEL_BY_ID = new Map(EDITORS.map((editor) => [editor.id, editor.label]));
@@ -112,7 +111,7 @@ function buildFileContextMenuShellItems(
   if (capabilities.canOpenDefault) {
     items.push({
       id: "open",
-      label: resolve(msg("Open", { $context: "verb, opens a file" })),
+      label: resolve(msg({ context: "verb, opens a file" })`Open`),
       icon: "pencil",
     });
   }
@@ -213,11 +212,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const editorIcons = useEditorMenuIcons(availableEditors);
 
   const editorFailureTitle = (editor: EditorId) =>
-    resolve(
-      msg("Could not open in {editor}", {
-        editor: EDITOR_LABEL_BY_ID.get(editor) ?? editor,
-      }),
-    );
+    resolve(msg`Could not open in ${{ editor: EDITOR_LABEL_BY_ID.get(editor) ?? editor }}`);
 
   const activate = async (
     action: FileContextMenuAction,

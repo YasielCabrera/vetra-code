@@ -113,10 +113,10 @@ export function TicketGitHubProperties(props: {
     ticket.github.assignees.map((login) => ({ login, name: null, avatarUrl: null }));
   return (
     <>
-      <TicketPropertyRow label={gt("Repository")}>
+      <TicketPropertyRow label={gt`Repository`}>
         <span className="block truncate">{ticket.github.repository}</span>
       </TicketPropertyRow>
-      <TicketPropertyRow label={gt("Issue")}>
+      <TicketPropertyRow label={gt`Issue`}>
         <button
           type="button"
           className="hover:underline"
@@ -125,10 +125,10 @@ export function TicketGitHubProperties(props: {
           #{ticket.github.number}
         </button>
       </TicketPropertyRow>
-      <TicketPropertyRow label={gt("State")}>
+      <TicketPropertyRow label={gt`State`}>
         <TicketGitHubStateBadge github={ticket.github} />
       </TicketPropertyRow>
-      <TicketPropertyRow label={gt("Assignees")}>
+      <TicketPropertyRow label={gt`Assignees`}>
         <div className="flex flex-wrap items-center gap-1.5">
           {assignees.length === 0 ? (
             <span className="text-xs text-muted-foreground">
@@ -151,14 +151,14 @@ export function TicketGitHubProperties(props: {
           )}
         </div>
       </TicketPropertyRow>
-      <TicketPropertyRow label={gt("Last sync")}>
+      <TicketPropertyRow label={gt`Last sync`}>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
             {props.hasSource
               ? props.lastSyncedAt === null
-                ? gt("Never")
+                ? gt`Never`
                 : formatRelativeTimeLabel(props.lastSyncedAt)
-              : gt("Not synced")}
+              : gt`Not synced`}
           </span>
           <Button size="xs" variant="ghost" disabled={props.refreshing} onClick={props.onRefresh}>
             <RefreshIcon refreshing={props.refreshing} />

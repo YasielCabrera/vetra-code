@@ -15,7 +15,7 @@ New to Vetra Code? Start with the **[User Guide & Index](./user/README.md)** for
 
 - [Built-in browser](./user/browser.md) ([import sessions](./user/browser-import.md) · [default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
 - [Terminal](./user/terminal.md) · [Visual replies & MCP apps](./user/html-renders.md) · [SnapShots](./user/snap-shot.md) · [Voice input](./user/voice-input.md)
-- [Workflows](./user/workflows.md) · [Run work on a schedule](./user/automations.md) · [Track work with tickets](./user/tickets.md) · [Text generation models](./user/text-generation.md) · [Prompt links](./user/prompt-links.md)
+- [Workflows](./user/workflows.md) · [Run work on a schedule](./user/automations.md) · [Track work with tickets](./user/tickets.md) · [Text generation models](./user/text-generation.md) · [Prompt links](./user/prompt-links.md) · [MCP servers and skills](./user/tools.md)
 - [Inspect Powerhouse projects](./user/powerhouse-panel.md) · [Preview wallet (Web3)](./user/preview-wallet.md)
 - [Activity log](./user/activity-log.md) · [Appearance and themes](./user/appearance.md) · [Environment themes](./user/environment-theme.md) · [Keybindings](./user/keybindings.md) · [Keyboard focus](./user/keyboard-focus.md)
 
@@ -28,7 +28,7 @@ New to Vetra Code? Start with the **[User Guide & Index](./user/README.md)** for
 
 ### Providers
 
-[Codex](./user/providers-codex.md) · [Claude](./user/providers-claude.md) · [Cursor](./user/cursor.md) · [Grok Build](./user/providers-grok.md) · [Antigravity](./user/providers-antigravity.md) · [OpenCode](./user/providers-opencode.md) · [Kiro](./user/providers-kiro.md) · [Pi](./user/providers-pi.md) · [Muse Code](./user/providers-muse.md) · [fx](./user/providers-fx.md) · [ACP providers](./user/providers-acp.md)
+[Codex](./user/providers-codex.md) · [Claude](./user/providers-claude.md) · [Grok Build](./user/providers-grok.md) · [Antigravity](./user/providers-antigravity.md) · [OpenCode](./user/providers-opencode.md) · [Kiro](./user/providers-kiro.md) · [Pi](./user/providers-pi.md) · [Muse Code](./user/providers-muse.md) · [fx](./user/providers-fx.md) · [ACP providers](./user/providers-acp.md)
 
 ---
 

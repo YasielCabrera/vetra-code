@@ -20,6 +20,9 @@ import type { PullRequestFilterOption } from "./PullRequestListFilters";
 import { PullRequestCompactFilterMenu } from "./PullRequestCompactFilterMenu";
 import { INVOLVEMENT_TABS, resolveFilterOptions, STATE_TABS } from "./pullRequestListOptions";
 
+const FIND_BLOCKER_SELECTOR =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [aria-modal="true"], dialog[open], [data-keybinding-capture]';
+
 export function PullRequestsColumn({
   refreshing,
   onRefresh,
@@ -65,7 +68,7 @@ export function PullRequestsColumn({
 }) {
   const gt = useGT();
   const resolve = useMessages();
-  const contentArea = workspaceAreaProps("pull-requests", 1, gt("Pull requests"));
+  const contentArea = workspaceAreaProps("pull-requests", 1, gt`Pull requests`);
   const markerRef = useRef<HTMLDivElement | null>(null);
   const [condensed, setCondensed] = useState(false);
   // oxlint-disable-next-line t3code/react-effect-budget -- IntersectionObserver on the scroll marker condenses the topbar
@@ -93,6 +96,7 @@ export function PullRequestsColumn({
       if (event.defaultPrevented) return;
       if (event.key.toLowerCase() !== "f" || !(event.metaKey || event.ctrlKey)) return;
       if (event.altKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest(FIND_BLOCKER_SELECTOR)) return;
       event.preventDefault();
       // A closed topbar search has no input yet; opening it mounts one that focuses itself.
       if (condensed) setSearchOpen(true);
@@ -131,7 +135,7 @@ export function PullRequestsColumn({
       >
         {titlebarControls}
         {condensed ? (
-          <WorkspaceBreadcrumb ariaLabel={gt("Pull request scope")} className="overflow-hidden">
+          <WorkspaceBreadcrumb ariaLabel={gt`Pull request scope`} className="overflow-hidden">
             <WorkspaceBreadcrumbItem current className={cn(searchExpanded && "sr-only")}>
               <h1 className="truncate">
                 <T>Pull requests</T>
@@ -140,21 +144,21 @@ export function PullRequestsColumn({
             {searchExpanded ? null : <WorkspaceBreadcrumbSeparator />}
             <WorkspaceBreadcrumbItem className="shrink gap-1.5">
               <PullRequestCompactFilterMenu
-                label={gt("Filter by state")}
+                label={gt`Filter by state`}
                 value={state}
                 options={resolveFilterOptions(STATE_TABS, resolve)}
                 onChange={onState}
                 className="shrink-0"
               />
               <PullRequestCompactFilterMenu
-                label={gt("Filter by involvement")}
+                label={gt`Filter by involvement`}
                 value={involvement}
                 options={resolveFilterOptions(INVOLVEMENT_TABS, resolve)}
                 onChange={onInvolvement}
               />
               {hostMenuOptions.length > 2 ? (
                 <PullRequestCompactFilterMenu
-                  label={gt("Filter by host")}
+                  label={gt`Filter by host`}
                   value={host ?? ""}
                   options={hostMenuOptions}
                   onChange={(next) => onHost(next === "" ? undefined : next)}
@@ -163,7 +167,7 @@ export function PullRequestsColumn({
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
         ) : (
-          <WorkspaceBreadcrumb ariaLabel={gt("Pull requests breadcrumb")}>
+          <WorkspaceBreadcrumb ariaLabel={gt`Pull requests breadcrumb`}>
             <WorkspaceBreadcrumbItem current>
               <h1 className="truncate">
                 <T>Pull requests</T>
@@ -176,7 +180,7 @@ export function PullRequestsColumn({
           <div ref={topbarSearchRef} className="flex shrink items-center gap-1.5">
             <ExpandableSearch
               focusToken={0}
-              label={gt("Search pull requests")}
+              label={gt`Search pull requests`}
               searchInput={searchInput}
               searchValue={searchValue}
               open={searchOpen}
@@ -205,11 +209,11 @@ export function PullRequestsColumn({
               {filtersMenu}
               {savedViewsMenu}
               <PullRequestCompactFilterMenu
-                label={gt("Filter by provider")}
+                label={gt`Filter by provider`}
                 outlined
                 iconOnly={host !== undefined}
                 triggerIcon={<Plug2Icon aria-hidden className="size-4" />}
-                triggerLabel={gt("All", { $context: "all providers" })}
+                triggerLabel={gt({ context: "all providers" })`All`}
                 value={host ?? ""}
                 options={hostMenuOptions}
                 onChange={(next) => onHost(next === "" ? undefined : next)}
@@ -242,7 +246,7 @@ function PullRequestRefreshControl({
     <Button
       size={compact ? "icon-sm" : "icon"}
       variant={compact ? "ghost" : "outline"}
-      aria-label={gt("Refresh pull requests")}
+      aria-label={gt`Refresh pull requests`}
       onClick={onRefresh}
       disabled={refreshing}
     >

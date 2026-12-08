@@ -36,7 +36,7 @@ const itemPathOf = (node: unknown): string | null => {
  * Tree path of the row an event originated on, or null off-row. Rows render in
  * the tree's open shadow DOM, so callers must read the composed event path.
  */
-export const fileTreeEventItemPath = (eventPath: ReadonlyArray<unknown>): string | null => {
+const fileTreeEventItemPath = (eventPath: ReadonlyArray<unknown>): string | null => {
   for (const node of eventPath) {
     const itemPath = itemPathOf(node);
     if (itemPath !== null) {

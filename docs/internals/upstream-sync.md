@@ -417,6 +417,7 @@ list):
 | `.t3-capture-` / `t3-snap-shot-` / `t3-kde-bus-`       | `.vetra-capture-` / `vetra-snap-shot-` / `vetra-kde-bus-`      |
 | `t3-kde-snap-shot` / `t3-hyprland-snap-shot`           | `vetra-kde-snap-shot` / `vetra-hyprland-snap-shot`             |
 | `t3-test` (ACP test client name)                       | `vetra-test`                                                   |
+| `t3code/moved/` (thread move branches)                 | `vetra/moved/`                                                 |
 | `t3code/pr-` (pull request branches)                   | `vetra/pr-`                                                    |
 
 Names that stay upstream's. Adding any of these to the table would undo the reason merges are

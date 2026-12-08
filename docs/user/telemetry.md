@@ -105,7 +105,10 @@ that requires authentication, save it and restart the server first.
 
 `VETRA_OTLP_*_URL` and standard `OTEL_EXPORTER_OTLP_*` environment variables override the saved
 settings. An overridden signal shows **Set by environment** and names the variable that set it, and its
-**Test** checks the running endpoint instead of the field. For endpoints saved here or set with `VETRA_OTLP_*_URL`, set `VETRA_OTLP_HEADERS` for
-receivers that need authentication and `VETRA_OTLP_PROTOCOL=http/protobuf` for receivers that do
-not accept JSON. An endpoint set with `OTEL_EXPORTER_OTLP_*` takes its headers and protocol from
-`OTEL_EXPORTER_OTLP_HEADERS` and `OTEL_EXPORTER_OTLP_PROTOCOL` instead.
+**Test** checks the running endpoint instead of the field. Set `VETRA_OTLP_PROTOCOL=http/protobuf`
+for receivers that do not accept JSON. Saved endpoints are sent without headers (neither
+`VETRA_OTLP_HEADERS` nor `OTEL_EXPORTER_OTLP_*HEADERS`). For a receiver that needs authentication,
+set its endpoint with `VETRA_OTLP_*_URL` plus `VETRA_OTLP_HEADERS`, or with
+`OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_<SIGNAL>_ENDPOINT` plus the matching
+`OTEL_EXPORTER_OTLP_[<SIGNAL>_]HEADERS`. An endpoint set with `OTEL_EXPORTER_OTLP_*` takes its
+headers and protocol from `OTEL_EXPORTER_OTLP_HEADERS` and `OTEL_EXPORTER_OTLP_PROTOCOL` instead.

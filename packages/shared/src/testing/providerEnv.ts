@@ -5,10 +5,14 @@
 const PROVIDER_ENV_PREFIXES = ["ANTHROPIC_", "CLAUDE_", "CODEX_", "OPENAI_", "VETRA_"];
 
 const KEPT_ENV = new Set([
-  // CI sets these so the transfer budget integration test writes its report for the job summary.
+  // CI sets these so the transfer budget and wire benchmark tests write reports for the job summary.
   "VETRA_TRANSFER_BUDGET_REPORT_PATH",
   "VETRA_TRANSFER_BUDGET_RESULT_PATH",
   "VETRA_TRANSFER_BUDGET_SCENARIOS_PATH",
+  "VETRA_WIRE_BENCHMARK_REPORT_PATH",
+  "VETRA_WIRE_BENCHMARK_RESULT_PATH",
+  "VETRA_CLIENT_WIRE_BENCHMARK_REPORT_PATH",
+  "VETRA_CLIENT_WIRE_BENCHMARK_RESULT_PATH",
   // Opt-in: points the HtmlRender tests at a headless browser, which they skip without.
   "VETRA_TEST_HEADLESS_SHELL",
 ]);

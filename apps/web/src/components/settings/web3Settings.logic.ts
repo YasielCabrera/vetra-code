@@ -106,17 +106,10 @@ export function describeWalletChain(status: Web3WalletStatus | null): string {
   const target = status.chain.rpcUrl ?? m(msg("no endpoint"));
   return status.rpcReachable
     ? m(
-        msg("Currently on {name} ({chainId}) via {target}.", {
-          name: status.chain.name,
-          chainId: status.chain.chainId,
-          target,
-        }),
+        msg`Currently on ${{ name: status.chain.name }} (${{ chainId: status.chain.chainId }}) via ${{ target }}.`,
       )
     : m(
-        msg(
-          "Currently on {name} ({chainId}), but {target} did not answer: reads and transactions will fail.",
-          { name: status.chain.name, chainId: status.chain.chainId, target },
-        ),
+        msg`Currently on ${{ name: status.chain.name }} (${{ chainId: status.chain.chainId }}), but ${{ target }} did not answer: reads and transactions will fail.`,
       );
 }
 

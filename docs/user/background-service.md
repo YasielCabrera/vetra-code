@@ -153,11 +153,30 @@ protection takes effect at once. The server's protection from the kernel's
 out-of-memory killer takes effect after `vetra service restart`. `vetra service status` reports whether
 the protection is in place, and `vetra service protect --undo` removes it.
 
+When the host is in trouble, the sidebar says so: **Low on memory** (this can
+happen before memory runs out), **Almost out of disk space** (where Vetra Code
+keeps its data and worktrees), or **Machine overloaded** (work waiting for a CPU
+or for the disk). A machine that is merely busy shows nothing. With several
+machines in trouble, one notice covers them all. On Linux the warning names the
+agents using the most memory or CPU, and you can force stop one there to free
+the machine for the rest. Their threads also show a warning icon in the thread
+list.
+
+You can hide the notice until the problem clears, for an hour, or until
+tomorrow. Hiding lasts only on that device, and a different problem always
+shows. A notice hidden until the problem clears also shows again if the problem
+comes back later, or if no device was connected to that machine for a while.
+The thread warning icons stay. A machine running an older Vetra Code can't tell
+when a problem clears, so there only the timed choices are offered.
+
 ## Vetra Connect
 
 Vetra Connect remains unavailable until Vetra-owned cloud configuration is present. Once enabled,
 its setup may offer to install the background service so the environment stays reachable. The two
 features remain independently managed: signing out of Vetra Connect does not uninstall the service.
+
+## Troubleshooting
+
 Start with `vetra service status` on the host. It prints the log path and, on Linux,
 checks whether the installed service is running, enabled, and allowed to survive
 logout.

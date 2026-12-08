@@ -66,6 +66,8 @@ PRUNE_PATHS=(
   TRADEMARK.md
   apps/mobile
   apps/marketing
+  apps/mobile-nitro
+  apps/docs
   scripts/export-android-icons.ts
   scripts/mobile-behavior.ts
   scripts/mobile-behavior
@@ -149,6 +151,7 @@ PRUNE_GLOBS=(
   'patches/*expo*'
   # Mobile-only styling library; the fork ships no mobile app.
   'patches/uniwind*'
+  'patches/nitro-ui*'
   'oxlint-plugin-t3code/rules/no-mobile-*'
 )
 
@@ -411,6 +414,8 @@ RENAMES=(
   # Fixture identity for the ACP test client.
   't3-test=vetra-test'
   't3code-pr-=vetra-code-pr-'
+  # Branches a thread move creates in the user's repository to carry unpushed work.
+  't3code/moved/=vetra/moved/'
   # Local branches for pull request checkouts, from PRODUCT_WORKTREE_BRANCH_PREFIX.
   't3code/pr-=vetra/pr-'
 )

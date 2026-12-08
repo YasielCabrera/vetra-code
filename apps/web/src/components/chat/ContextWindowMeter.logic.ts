@@ -59,13 +59,11 @@ export function formatContextWindowCompactionMessage(
 ): string {
   if (typeof autoCompactThreshold === "number" && autoCompactThreshold > 0) {
     return m(
-      msg("Compacts automatically at about {tokens} tokens.", {
-        tokens: autoCompactThreshold.toLocaleString("en-US"),
-      }),
+      msg`Compacts automatically at about ${{ tokens: autoCompactThreshold.toLocaleString("en-US") }} tokens.`,
     );
   }
   return modelDisplayName
-    ? m(msg("Context for {model} compacts automatically when needed.", { model: modelDisplayName }))
+    ? m(msg`Context for ${{ model: modelDisplayName }} compacts automatically when needed.`)
     : m(msg("Context compacts automatically when needed."));
 }
 

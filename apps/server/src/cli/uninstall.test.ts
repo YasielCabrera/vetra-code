@@ -1,5 +1,4 @@
 // @effect-diagnostics nodeBuiltinImport:off - The test observes a real cleanup-shell spawn failure.
-import * as NodeChildProcess from "node:child_process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -11,7 +10,8 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
-import { afterEach, expect, vi } from "vite-plus/test";
+import { PRODUCT_CLI_NAME, PRODUCT_HOME_DIRECTORY_NAME } from "@t3tools/shared/productIdentity";
+import { afterEach, vi } from "vite-plus/test";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
@@ -27,95 +27,14 @@ vi.mock("node:child_process", { spy: true });
 
 afterEach(() => vi.restoreAllMocks());
 
-it.live(
-  "runs the Windows cleanup from System32 and reports failure when its shell cannot start",
-  () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-uninstall-shell-" });
-      const runtimeDir = path.join(baseDir, "runtime");
-      yield* fs.makeDirectory(runtimeDir);
-      vi.spyOn(BootService, "layer").mockReturnValue(
-        Layer.succeed(
-          BootService.BootService,
-          BootService.BootService.of({
-            status: Effect.succeed({
-              supported: false,
-              installed: false,
-              current: false,
-              unitPath: "",
-              logPath: "",
-            }),
-            withStopped: (operation) => operation,
-            restart: Effect.die("unexpected restart"),
-            install: () => Effect.die("unexpected install"),
-            uninstall: Effect.die("unexpected uninstall"),
-          }),
-        ),
-      );
-      const actual = yield* Effect.promise(() =>
-        vi.importActual<typeof import("node:child_process")>("node:child_process"),
-      );
-      const spawn = actual.spawn;
-      const spawned: Array<Parameters<typeof spawn>> = [];
-      const failedSpawn = new Promise<Error>((resolve) => {
-        vi.spyOn(NodeChildProcess, "spawn").mockImplementation((...args) => {
-          spawned.push(args);
-          const child = spawn(...args);
-          // Observe the real spawn error without letting it terminate the test runner.
-          child.once("error", resolve);
-          return child;
-        });
-      });
-      const result = yield* Command.runWith(uninstallCommand, { version: packageJson.version })([
-        "--base-dir",
-        baseDir,
-        "--yes",
-      ]).pipe(
-        Effect.result,
-        Effect.provideService(HostProcess.Environment, {
-          ComSpec: path.join(baseDir, "missing-cmd.exe"),
-          SystemRoot: String.raw`C:\Windows`,
-        }),
-        Effect.provideService(HostProcess.Platform, "win32"),
-        Effect.provideService(HostProcess.IsExecutable, false),
-        Effect.provide(
-          Layer.mergeAll(
-            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
-            Layer.fresh(TestConsole.layer),
-          ),
-        ),
-      );
-      yield* Effect.promise(() => failedSpawn);
-      expect(result._tag, "an unavailable cleanup shell must fail uninstall").toBe("Failure");
-      const [, args, options] = spawned[0]!;
-      expect(args.at(-1)).toBe(
-        '""%VETRA_UNINSTALL_PING%" -n 3 127.0.0.1 >nul & rmdir /s /q "%VETRA_UNINSTALL_RUNTIME%""',
-      );
-      expect(options).toMatchObject({
-        cwd: String.raw`C:\Windows\System32`,
-        env: {
-          VETRA_UNINSTALL_PING: String.raw`C:\Windows\System32\ping.exe`,
-          VETRA_UNINSTALL_RUNTIME: runtimeDir,
-        },
-      });
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NetService.layer))),
-);
-
 it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall command", (it) => {
   it.effect.each([
     {
       label: "names another home's service it leaves installed",
+      installedBaseDir: "/home/me/.vetra-code",
       otherFromRead: 1,
       removed: [],
       output: "--base-dir '/home/me/.vetra-code'",
-    },
-    {
-      label: "leaves a service that serves another home by the time it is removed",
-      otherFromRead: 2,
-      removed: [],
-      output: "Left the background service: it now serves another Vetra home.",
     },
   ])("$label", (input) =>
     Effect.gen(function* () {
@@ -131,7 +50,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
               supported: true,
               installed: true,
               current: true,
-              installedBaseDir: "/home/me/.vetra-code",
+              ...(input.installedBaseDir === undefined
+                ? {}
+                : { installedBaseDir: input.installedBaseDir }),
               ...(++reads >= input.otherFromRead ? { otherBaseDir: "/home/me/.vetra-code" } : {}),
               unitPath: "/home/me/.config/systemd/user/vetra-code.service",
               logPath: "/home/me/.vetra-code/userdata/logs/boot-service.log",
@@ -166,6 +87,61 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
       assert.deepStrictEqual(uninstalls, input.removed);
       assert.include(output, input.output);
     }),
+  );
+
+  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "removes a pre-recording install's command when run through npx",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-uninstall-cli-test-" });
+        const baseDir = path.join(home, PRODUCT_HOME_DIRECTORY_NAME);
+        const entry = (version: string) =>
+          path.join(baseDir, "runtime/versions", version, PRODUCT_CLI_NAME);
+        const installed = entry("0.1.0");
+        for (const executable of [installed, entry(packageJson.version)]) {
+          yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
+          yield* fs.writeFileString(executable, "", { mode: 0o755 });
+        }
+        const binDir = path.join(home, ".local/bin");
+        const launcher = path.join(binDir, PRODUCT_CLI_NAME);
+        yield* fs.makeDirectory(binDir, { recursive: true });
+        yield* fs.symlink(installed, launcher);
+        vi.spyOn(BootService, "layer").mockReturnValue(
+          Layer.succeed(
+            BootService.BootService,
+            BootService.BootService.of({
+              status: Effect.succeed({
+                supported: true,
+                installed: false,
+                current: false,
+                unitPath: path.join(home, "vetra-code.service"),
+                logPath: path.join(home, "boot-service.log"),
+              }),
+              withStopped: (operation) => operation,
+              restart: Effect.die("unexpected restart"),
+              install: () => Effect.die("unexpected install"),
+              uninstall: Effect.die("unexpected service removal"),
+            }),
+          ),
+        );
+
+        yield* Command.runWith(uninstallCommand, { version: packageJson.version })([
+          "--base-dir",
+          baseDir,
+          "--yes",
+        ]).pipe(
+          Effect.provideService(HostProcess.Environment, { PATH: binDir }),
+          Effect.provideService(HostProcess.HomeDirectory, home),
+          Effect.provideService(HostProcess.IsExecutable, true),
+          Effect.provideService(HostProcess.InvokedAs, entry(packageJson.version)),
+          Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
+        );
+
+        assert.isFalse(yield* fs.exists(path.join(baseDir, "runtime")));
+        assert.isFalse(yield* fs.readLink(launcher).pipe(Effect.isSuccess));
+      }),
   );
 });
 

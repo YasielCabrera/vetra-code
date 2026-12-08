@@ -31,6 +31,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import { issueAssetUrl } from "../../../assets/AssetAccess.ts";
 import * as AssetSigner from "../../../assets/AssetSigner.ts";
+import * as PendingUploadOwners from "../../../assets/PendingUploadOwners.ts";
 import * as WorkspacePreviewRevisions from "../../../assets/WorkspacePreviewRevisions.ts";
 import * as NativeAppIconResolver from "../../../assets/NativeAppIconResolver.ts";
 import { resolveAttachmentPathById } from "../../../attachmentStore.ts";
@@ -99,7 +100,7 @@ const configLayer = Layer.effect(
   Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "vetra-mcp-ticket-upload-" })),
 );
 const externalLayers = Layer.mergeAll(
-  Layer.succeed(BuiltInDrivers.SourceControlDrivers, []),
+  Layer.succeed(BuiltInDrivers.SourceControlDrivers, BuiltInDrivers.fromInstances([])),
   Layer.succeed(McpInvocationContext.McpInvocationContext, {
     environmentId: EnvironmentId.make("environment"),
     requestNamespace: "session",
@@ -138,6 +139,7 @@ const layerWithAssetSigner = (assetSigner: typeof AssetSigner.layer) =>
     Layer.provideMerge(
       Layer.mergeAll(
         TicketService.layer,
+        PendingUploadOwners.layer,
         ServerSecretStore.layer,
         WorkspacePaths.layer,
         WorkspacePreviewRevisions.layer,

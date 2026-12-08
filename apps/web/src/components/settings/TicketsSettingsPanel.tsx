@@ -8,8 +8,9 @@ import {
   type TicketStatusId,
   type TicketStatusSet,
 } from "@t3tools/contracts";
+import { msg, type Msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { useRunning } from "../../hooks/useRunning";
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "../../hooks/useSettings";
@@ -58,18 +59,19 @@ import {
 
 const { Icon: GitHubIcon } = getSourceControlPresentationForKind("github");
 
-const CATEGORY_OPTIONS: ReadonlyArray<{ value: TicketStatusCategory; label: string }> = [
-  { value: "open", label: "Open" },
-  { value: "active", label: "Active" },
-  { value: "closed", label: "Closed" },
+const CATEGORY_OPTIONS: ReadonlyArray<{ value: TicketStatusCategory; label: string | Msg }> = [
+  { value: "open", label: msg({ context: "ticket status category" })`Open` },
+  { value: "active", label: msg({ context: "ticket status category" })`Active` },
+  { value: "closed", label: msg({ context: "ticket status category" })`Closed` },
 ];
 
-const CLOSE_REASON_OPTIONS: ReadonlyArray<{ value: TicketCloseReason; label: string }> = [
-  { value: "completed", label: "Completed" },
-  { value: "not_planned", label: "Not planned" },
+const CLOSE_REASON_OPTIONS: ReadonlyArray<{ value: TicketCloseReason; label: string | Msg }> = [
+  { value: "completed", label: msg({ context: "ticket close reason" })`Completed` },
+  { value: "not_planned", label: msg({ context: "ticket close reason" })`Not planned` },
 ];
 
 export function TicketsSettingsPanel() {
+  const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const { scope, environment } = useSettingsScope();
   const environmentId =
@@ -77,14 +79,15 @@ export function TicketsSettingsPanel() {
   const supported = useEnvironmentSupportsTickets(environmentId);
   const environmentState = useTicketEnvironmentState(environmentId);
   const statusSet = useTicketStatuses(supported ? environmentId : null);
+  const statusesTitle = searchableSetting("ticket-statuses").title;
 
   return (
     <SettingsPageContainer>
       <SettingsSection {...searchableSetting("ticket-statuses")}>
         {environmentId === null ? (
           <SettingsRow
-            title="Ticket statuses"
-            description="Choose one environment. Each environment keeps its own statuses."
+            title={statusesTitle}
+            description={gt`Choose one environment. Each environment keeps its own statuses.`}
           />
         ) : statusSet !== null ? (
           <TicketStatusEditor
@@ -94,16 +97,16 @@ export function TicketsSettingsPanel() {
           />
         ) : environmentState === "unknown" || environmentState === "disconnected" ? (
           <SettingsRow
-            title="Ticket statuses"
-            description="This environment is unknown or not connected."
+            title={statusesTitle}
+            description={gt`This environment is unknown or not connected.`}
           />
         ) : environmentState === "unsupported" ? (
           <SettingsRow
-            title="Ticket statuses"
-            description="Update this environment's Vetra Code server to keep tickets."
+            title={statusesTitle}
+            description={gt`Update this environment's Vetra Code server to keep tickets.`}
           />
         ) : (
-          <SettingsRow title="Ticket statuses" description="Loading statuses…" />
+          <SettingsRow title={statusesTitle} description={gt`Loading statuses…`} />
         )}
       </SettingsSection>
       {environmentId !== null && supported ? (
@@ -112,7 +115,7 @@ export function TicketsSettingsPanel() {
         </SettingsSection>
       ) : null}
       {environmentId !== null && supported && statusSet !== null ? (
-        <SettingsSection title="Auto-advance">
+        <SettingsSection title={gt`Auto-advance`}>
           <TicketAutoAdvanceRows environmentId={environmentId} statusSet={statusSet} />
         </SettingsSection>
       ) : null}
@@ -121,33 +124,27 @@ export function TicketsSettingsPanel() {
 }
 
 function TicketGitHubSources(props: { readonly environmentId: EnvironmentId }) {
+  const gt = useGT();
   const actions = useTicketActions();
   const allProjects = useProjects();
   const allSources = useTicketGitHubSources();
   const [adding, trackAdd] = useRunning();
   const [addOpen, setAddOpen] = useState(false);
-  const projects = useMemo(
-    () => allProjects.filter((project) => project.environmentId === props.environmentId),
-    [allProjects, props.environmentId],
-  );
-  const sources = useMemo(
-    () => allSources.filter((source) => source.environmentId === props.environmentId),
-    [allSources, props.environmentId],
-  );
+  const projects = allProjects.filter((project) => project.environmentId === props.environmentId);
+  const sources = allSources.filter((source) => source.environmentId === props.environmentId);
   const remotes = useTicketGitHubRemotes(projects, addOpen);
-  const candidates = useMemo(
-    () => eligibleTicketGitHubProjects({ projects: remotes.projects, sources }),
-    [remotes.projects, sources],
-  );
+  const candidates = eligibleTicketGitHubProjects({ projects: remotes.projects, sources });
   const projectTitle = (source: EnvironmentTicketGitHubSource) =>
-    projects.find((project) => project.id === source.projectId)?.title ?? "Missing project";
+    projects.find((project) => project.id === source.projectId)?.title ?? gt`Missing project`;
 
   return (
     <div className="flex flex-col">
       {sources.length === 0 ? (
         <p className="px-3 py-3 text-xs text-muted-foreground sm:px-4">
-          Bring a repository's open GitHub issues onto the board as tickets. Sync runs every 10
-          minutes through the GitHub CLI signed in on this environment.
+          <T>
+            Bring a repository's open GitHub issues onto the board as tickets. Sync runs every 10
+            minutes through the GitHub CLI signed in on this environment.
+          </T>
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
@@ -164,11 +161,13 @@ function TicketGitHubSources(props: { readonly environmentId: EnvironmentId }) {
         <Menu open={addOpen} onOpenChange={setAddOpen}>
           <MenuTrigger render={<Button size="xs" variant="ghost" disabled={adding} />}>
             <PlusIcon aria-hidden />
-            Add repository
+            <T>Add repository</T>
           </MenuTrigger>
           <MenuPopup align="start" className="w-72">
             <MenuGroup>
-              <MenuGroupLabel>From a project's GitHub remote</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>From a project's GitHub remote</T>
+              </MenuGroupLabel>
               {remotes.errors.map((error) => (
                 <p
                   key={error}
@@ -178,12 +177,18 @@ function TicketGitHubSources(props: { readonly environmentId: EnvironmentId }) {
                   {error}
                 </p>
               ))}
-              {remotes.loading ? <MenuItem disabled>Loading project remotes…</MenuItem> : null}
+              {remotes.loading ? (
+                <MenuItem disabled>
+                  <T>Loading project remotes…</T>
+                </MenuItem>
+              ) : null}
               {candidates.length === 0 && !remotes.loading && remotes.errors.length === 0 ? (
                 <MenuItem disabled>
-                  {projects.length === 0
-                    ? "No projects in this environment"
-                    : "No unconnected GitHub remotes"}
+                  {projects.length === 0 ? (
+                    <T>No projects in this environment</T>
+                  ) : (
+                    <T>No unconnected GitHub remotes</T>
+                  )}
                 </MenuItem>
               ) : (
                 candidates.map((candidate) => (
@@ -223,6 +228,7 @@ function TicketGitHubSourceRow(props: {
   readonly projectTitle: string;
 }) {
   const { source } = props;
+  const gt = useGT();
   const actions = useTicketActions();
   const [syncing, trackSync] = useRunning();
   const ref = { projectId: source.projectId, host: source.host, repository: source.repository };
@@ -230,7 +236,10 @@ function TicketGitHubSourceRow(props: {
     if (deleteCache) {
       const confirmed =
         (await readLocalApi()?.dialogs.confirm(
-          `Remove ${source.repository} and delete its tickets?\nTheir statuses, links and notes go with them. The issues stay on GitHub.`,
+          [
+            gt`Remove ${{ repository: source.repository }} and delete its tickets?`,
+            gt`Their statuses, links and notes go with them. The issues stay on GitHub.`,
+          ].join("\n"),
           { variant: "destructive" },
         )) ?? true;
       if (!confirmed) return;
@@ -238,10 +247,17 @@ function TicketGitHubSourceRow(props: {
     await actions.removeGitHubSource(source.environmentId, ref, deleteCache);
   };
   const syncedLabel = syncing
-    ? "Syncing"
+    ? gt`Syncing`
     : source.lastSyncedAt === null
-      ? "Not synced yet"
-      : `Synced ${formatRelativeTimeLabel(source.lastSyncedAt)}`;
+      ? gt`Not synced yet`
+      : gt`Synced ${{ time: formatRelativeTimeLabel(source.lastSyncedAt) }}`;
+  const issueCountLabel = gt`${plural(
+    { count: source.issueCount },
+    {
+      one: part`${{ count: source.issueCount }} open issue`,
+      other: part`${{ count: source.issueCount }} open issues`,
+    },
+  )}`;
 
   return (
     <li className="flex flex-col gap-1.5 border-t border-border/50 px-3 py-2.5 first:border-t-0 sm:px-4">
@@ -250,13 +266,12 @@ function TicketGitHubSourceRow(props: {
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm text-foreground">{source.repository}</span>
           <span className="truncate text-xs text-muted-foreground">
-            {props.projectTitle} · {syncedLabel} · {source.issueCount} open issue
-            {source.issueCount === 1 ? "" : "s"}
+            {props.projectTitle} · {syncedLabel} · {issueCountLabel}
           </span>
         </div>
         <Switch
           checked={source.enabled}
-          aria-label={`Sync ${source.repository} automatically`}
+          aria-label={gt`Sync ${{ repository: source.repository }} automatically`}
           onCheckedChange={(enabled) =>
             void actions.setGitHubSourceEnabled(source.environmentId, ref, enabled)
           }
@@ -268,21 +283,27 @@ function TicketGitHubSourceRow(props: {
           onClick={() => void trackSync(() => actions.syncGitHubSource(source.environmentId, ref))}
         >
           <RefreshIcon refreshing={syncing} />
-          Sync now
+          <T>Sync now</T>
         </Button>
         <Menu>
           <MenuTrigger
             render={
-              <Button size="icon-xs" variant="ghost" aria-label={`Remove ${source.repository}`} />
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt`Remove ${{ name: source.repository }}`}
+              />
             }
           >
             <Trash2Icon aria-hidden />
           </MenuTrigger>
           <MenuPopup align="end" className="w-64">
-            <MenuItem onClick={() => void remove(false)}>Remove and hide its tickets</MenuItem>
+            <MenuItem onClick={() => void remove(false)}>
+              <T>Remove and hide its tickets</T>
+            </MenuItem>
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={() => void remove(true)}>
-              Remove and also delete cached tickets
+              <T>Remove and also delete cached tickets</T>
             </MenuItem>
           </MenuPopup>
         </Menu>
@@ -292,8 +313,10 @@ function TicketGitHubSourceRow(props: {
       )}
       {source.issueCount > TICKET_GITHUB_SOURCE_ISSUE_WARNING ? (
         <p className="text-xs text-warning-foreground">
-          More than {TICKET_GITHUB_SOURCE_ISSUE_WARNING.toLocaleString()} open issues sync from this
-          repository, which makes the board slower to load and filter.
+          <T>
+            More than <Var>{TICKET_GITHUB_SOURCE_ISSUE_WARNING.toLocaleString()}</Var> open issues
+            sync from this repository, which makes the board slower to load and filter.
+          </T>
         </p>
       ) : null}
     </li>
@@ -308,20 +331,20 @@ const AUTO_ADVANCE_TARGETS: ReadonlyArray<{
 }> = [
   {
     key: "threadStartedStatusId",
-    title: "When a thread starts",
-    description: "A message with an open ticket attached moves it here.",
+    title: msg("When a thread starts"),
+    description: msg("A message with an open ticket attached moves it here."),
     fallback: "active",
   },
   {
     key: "pullRequestLinkedStatusId",
-    title: "When a pull request is linked",
-    description: "A pull request on a thread linked to the ticket moves it here.",
+    title: msg("When a pull request is linked"),
+    description: msg("A pull request on a thread linked to the ticket moves it here."),
     fallback: "active",
   },
   {
     key: "pullRequestMergedStatusId",
-    title: "When the pull request merges",
-    description: "Moves local tickets here. GitHub tickets follow their issue instead.",
+    title: msg("When the pull request merges"),
+    description: msg("Moves local tickets here. GitHub tickets follow their issue instead."),
     fallback: "closed",
   },
 ];
@@ -330,6 +353,8 @@ function TicketAutoAdvanceRows(props: {
   readonly environmentId: EnvironmentId;
   readonly statusSet: TicketStatusSet;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const searchableSetting = useSearchableSetting();
   const settings = useEnvironmentSettings(props.environmentId, (all) => all.ticketAutoAdvance);
   const updateSettings = useUpdateEnvironmentSettings(props.environmentId);
@@ -340,11 +365,11 @@ function TicketAutoAdvanceRows(props: {
       <SettingsRow
         serverScoped
         {...searchableSetting("ticket-auto-advance")}
-        description="Move tickets forward as their threads and pull requests progress. Links are kept either way."
+        description={gt`Move tickets forward as their threads and pull requests progress. Links are kept either way.`}
         control={
           <Switch
             checked={settings.enabled}
-            aria-label="Auto-advance tickets"
+            aria-label={gt`Auto-advance tickets`}
             onCheckedChange={(enabled) => updateSettings({ ticketAutoAdvance: { enabled } })}
           />
         }
@@ -358,8 +383,8 @@ function TicketAutoAdvanceRows(props: {
               <SettingsRow
                 key={target.key}
                 serverScoped
-                title={target.title}
-                description={target.description}
+                title={m(target.title)}
+                description={m(target.description)}
                 control={
                   <Select
                     items={items}
@@ -371,7 +396,7 @@ function TicketAutoAdvanceRows(props: {
                       }
                     }}
                   >
-                    <SelectTrigger size="xs" className="w-36" aria-label={target.title}>
+                    <SelectTrigger size="xs" className="w-36" aria-label={m(target.title)}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>
@@ -396,6 +421,7 @@ function TicketStatusEditor(props: {
   readonly environmentId: EnvironmentId;
   readonly statusSet: TicketStatusSet;
 }) {
+  const gt = useGT();
   const actions = useTicketActions();
   const statuses = props.statusSet.statuses;
   const statusIds = statuses.map((status) => status.id);
@@ -452,14 +478,14 @@ function TicketStatusEditor(props: {
           variant="ghost"
           onClick={() =>
             void actions.upsertStatus(props.environmentId, {
-              name: "New status",
+              name: gt`New status`,
               color: "gray",
               category: "open",
             })
           }
         >
           <PlusIcon aria-hidden />
-          Add status
+          <T>Add status</T>
         </Button>
       </div>
     </div>
@@ -477,6 +503,13 @@ function TicketStatusRow(props: {
   readonly onDelete: (reassignTo: TicketStatusDefinition) => void;
 }) {
   const { status } = props;
+  const gt = useGT();
+  const m = useMessages();
+  const categoryOptions = CATEGORY_OPTIONS.map((option) => ({ ...option, label: m(option.label) }));
+  const closeReasonOptions = CLOSE_REASON_OPTIONS.map((option) => ({
+    ...option,
+    label: m(option.label),
+  }));
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const commitName = () => {
     if (nameDraft === null) return;
@@ -489,7 +522,13 @@ function TicketStatusRow(props: {
     <li className="flex flex-wrap items-center gap-2 border-t border-border/50 px-3 py-2 first:border-t-0 sm:px-4">
       <Menu>
         <MenuTrigger
-          render={<Button size="icon-xs" variant="ghost" aria-label={`Color of ${status.name}`} />}
+          render={
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt`Color of ${{ status: status.name }}`}
+            />
+          }
         >
           <TicketStatusIcon color={status.color} category={status.category} />
         </MenuTrigger>
@@ -497,7 +536,7 @@ function TicketStatusRow(props: {
           {TICKET_STATUS_COLOR_OPTIONS.map((option) => (
             <MenuItem key={option.value} onClick={() => props.onSave({ color: option.value })}>
               <span aria-hidden className={cn("size-3 rounded-full", option.swatchClassName)} />
-              {option.label}
+              {m(option.label)}
             </MenuItem>
           ))}
         </MenuPopup>
@@ -506,7 +545,7 @@ function TicketStatusRow(props: {
         size="compact"
         value={nameDraft ?? status.name}
         maxLength={64}
-        aria-label="Status name"
+        aria-label={gt`Status name`}
         className="w-40"
         onChange={(event) => setNameDraft(event.currentTarget.value)}
         onBlur={commitName}
@@ -516,18 +555,23 @@ function TicketStatusRow(props: {
         }}
       />
       <Select
-        items={CATEGORY_OPTIONS}
+        items={categoryOptions}
         value={status.category}
         onValueChange={(value) => {
-          const category = CATEGORY_OPTIONS.find((option) => option.value === value)?.value;
+          const category = categoryOptions.find((option) => option.value === value)?.value;
           if (category !== undefined && category !== status.category) props.onSave({ category });
         }}
       >
-        <SelectTrigger size="xs" className="w-24" aria-label="Category" disabled={status.isDefault}>
+        <SelectTrigger
+          size="xs"
+          className="w-24"
+          aria-label={gt`Category`}
+          disabled={status.isDefault}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectPopup>
-          {CATEGORY_OPTIONS.map((option) => (
+          {categoryOptions.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>
@@ -536,20 +580,18 @@ function TicketStatusRow(props: {
       </Select>
       {status.category === "closed" ? (
         <Select
-          items={CLOSE_REASON_OPTIONS}
+          items={closeReasonOptions}
           value={status.closeReason}
           onValueChange={(value) => {
-            const closeReason = CLOSE_REASON_OPTIONS.find(
-              (option) => option.value === value,
-            )?.value;
+            const closeReason = closeReasonOptions.find((option) => option.value === value)?.value;
             if (closeReason !== undefined) props.onSave({ closeReason });
           }}
         >
-          <SelectTrigger size="xs" className="w-28" aria-label="Close reason">
+          <SelectTrigger size="xs" className="w-28" aria-label={gt`Close reason`}>
             <SelectValue />
           </SelectTrigger>
           <SelectPopup>
-            {CLOSE_REASON_OPTIONS.map((option) => (
+            {closeReasonOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
@@ -558,10 +600,12 @@ function TicketStatusRow(props: {
         </Select>
       ) : null}
       {status.isDefault ? (
-        <Badge variant="secondary">Default</Badge>
+        <Badge variant="secondary">
+          <T context="the default ticket status">Default</T>
+        </Badge>
       ) : (
         <Button size="xs" variant="ghost" onClick={() => props.onSave({ makeDefault: true })}>
-          Set default
+          <T>Set default</T>
         </Button>
       )}
       <label className="ms-auto flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -569,13 +613,13 @@ function TicketStatusRow(props: {
           checked={status.collapsedByDefault}
           onCheckedChange={(collapsedByDefault) => props.onSave({ collapsedByDefault })}
         />
-        Collapsed
+        <T context="ticket status column starts collapsed">Collapsed</T>
       </label>
       <div className="flex items-center">
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={`Move ${status.name} up`}
+          aria-label={gt`Move ${{ status: status.name }} up`}
           disabled={props.isFirst}
           onClick={() => props.onMove(-1)}
         >
@@ -584,7 +628,7 @@ function TicketStatusRow(props: {
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={`Move ${status.name} down`}
+          aria-label={gt`Move ${{ status: status.name }} down`}
           disabled={props.isLast}
           onClick={() => props.onMove(1)}
         >
@@ -596,7 +640,7 @@ function TicketStatusRow(props: {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={`Delete ${status.name}`}
+                aria-label={gt`Delete ${{ name: status.name }}`}
                 disabled={props.reassignTargets.length === 0}
               />
             }
@@ -605,7 +649,9 @@ function TicketStatusRow(props: {
           </MenuTrigger>
           <MenuPopup align="end" className="w-56">
             <MenuGroup>
-              <MenuGroupLabel>Move its tickets to</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>Move its tickets to</T>
+              </MenuGroupLabel>
               {props.reassignTargets.map((other) => (
                 <MenuItem key={other.id} onClick={() => props.onDelete(other)}>
                   <TicketStatusIcon color={other.color} category={other.category} />
